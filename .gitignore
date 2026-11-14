@@ -1,0 +1,20 @@
+# Maven
+target/
+
+# Local configuration with credentials
+config.properties
+.env
+
+# Generated exports and logs
+exports/
+logs/
+*.log
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Testcontainers / Docker leftovers
+.testcontainers/

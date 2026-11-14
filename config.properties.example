@@ -1,0 +1,7 @@
+# Скопируйте файл в config.properties и при необходимости измените значения.
+# config.properties исключён из Git: реальные пароли не попадают в репозиторий.
+db.url=jdbc:postgresql://localhost:5433/office_supplies
+db.user=office
+db.password=office
+db.poolSize=5
+app.exportDir=exports
