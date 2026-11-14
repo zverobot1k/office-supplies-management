@@ -3,6 +3,7 @@ package com.office.supplies.ui;
 import com.office.supplies.controller.EmployeeController;
 import com.office.supplies.controller.ExportController;
 import com.office.supplies.controller.RequestController;
+import com.office.supplies.controller.SeedController;
 import com.office.supplies.controller.StatisticsController;
 import com.office.supplies.exception.AppException;
 import com.office.supplies.exception.BusinessException;
@@ -26,7 +27,6 @@ import com.office.supplies.model.stats.EmployeeStat;
 import com.office.supplies.model.stats.MonthlyStat;
 import com.office.supplies.model.stats.OverallStats;
 import com.office.supplies.model.stats.StatusStat;
-import com.office.supplies.service.SeedDataService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,20 +46,20 @@ public final class ConsoleApp {
     private final RequestController requestController;
     private final StatisticsController statisticsController;
     private final ExportController exportController;
-    private final SeedDataService seedDataService;
+    private final SeedController seedController;
 
     public ConsoleApp(ConsoleIO io,
                       EmployeeController employeeController,
                       RequestController requestController,
                       StatisticsController statisticsController,
                       ExportController exportController,
-                      SeedDataService seedDataService) {
+                      SeedController seedController) {
         this.io = io;
         this.employeeController = employeeController;
         this.requestController = requestController;
         this.statisticsController = statisticsController;
         this.exportController = exportController;
-        this.seedDataService = seedDataService;
+        this.seedController = seedController;
     }
 
     public void run() {
@@ -88,8 +88,8 @@ public final class ConsoleApp {
 
     private void printBanner() {
         io.println("============================================================");
-        io.println("  OFFICE SUPPLIES MANAGEMENT — КР №1 (Java + JDBC)");
-        io.println("  Система управления заявками на офисные материалы");
+        io.println("  OFFICE SUPPLIES MANAGEMENT — КР №1 + КР №2");
+        io.println("  JavaFX / консоль · Java 21 + JDBC + PostgreSQL");
         io.println("============================================================");
     }
 
@@ -701,7 +701,7 @@ public final class ConsoleApp {
             io.println("Операция отменена.");
             return;
         }
-        SeedDataService.SeedResult result = seedDataService.seed();
+        var result = seedController.seed();
         io.success("Добавлено: сотрудников — " + result.employees()
                 + ", заявок — " + result.requests()
                 + ", позиций — " + result.items() + ".");
