@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: office-supplies-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-office_supplies}
       POSTGRES_USER: ${POSTGRES_USER:-office}
@@ -16,5 +15,28 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-office_supplies}
+      DB_USER: ${POSTGRES_USER:-office}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-office}
+      SERVER_PORT: 8080
+      EXPORT_DIR: /app/exports
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to a Base64 random key before starting the API}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - office-supplies-exports:/app/exports
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   office-supplies-data:
+  office-supplies-exports:

@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Office Supplies Management — REST API</title>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --panel: #ffffff;
+            --text: #1f2933;
+            --muted: #637381;
+            --accent: #2f6fed;
+            --accent-dark: #1f4fb8;
+            --border: #e3e8ef;
+            --ok: #1f9d55;
+            --warn: #b7791f;
+            --err: #c53030;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        header {
+            background: linear-gradient(135deg, #24408e, #2f6fed);
+            color: #fff;
+            padding: 32px 24px;
+        }
+
+        header h1 {
+            margin: 0 0 6px;
+            font-size: 1.6rem;
+        }
+
+        header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+        main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            gap: 20px;
+        }
+
+        section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+        }
+
+        section h2 {
+            margin: 0 0 14px;
+            font-size: 1.15rem;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            background: #fbfcfe;
+        }
+
+        .card .label {
+            color: var(--muted);
+            font-size: .82rem;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .card .value {
+            font-size: 1.5rem;
+            font-weight: 650;
+            margin-top: 4px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        button {
+            font: inherit;
+            border: 1px solid var(--accent);
+            background: var(--accent);
+            color: #fff;
+            border-radius: 8px;
+            padding: 8px 14px;
+            cursor: pointer;
+        }
+
+        button:hover { background: var(--accent-dark); }
+        button.secondary { background: #fff; color: var(--accent); }
+        button.secondary:hover { background: #eef3ff; }
+        input {
+            font: inherit;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .92rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: .8rem;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: .78rem;
+            font-weight: 600;
+            background: #eef2f7;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .badge.NEW { background: #e7f0ff; color: #1f4fb8; }
+        .badge.APPROVED { background: #e6f6ec; color: var(--ok); }
+        .badge.REJECTED { background: #fdecec; color: var(--err); }
+        .badge.COMPLETED { background: #e7f6f3; color: #0f766e; }
+        .badge.CANCELLED { background: #f3f4f6; color: #4b5563; }
+
+        .muted { color: var(--muted); }
+        .status-line { font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+        .status-line.error { color: var(--err); }
+        .status-line.ok { color: var(--ok); }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 180px; }
+        .actions button { padding: 5px 9px; font-size: .86rem; }
+        .danger { background: var(--err); border-color: var(--err); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
+        .form-grid label { display: grid; gap: 4px; font-size: .86rem; color: var(--muted); }
+        .form-grid input, .form-grid select { width: 100%; }
+        dialog { width: min(760px, calc(100% - 24px)); max-height: 90vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+        dialog::backdrop { background: rgba(15, 23, 42, .45); }
+        .item-editor { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; }
+
+        code {
+            background: #f1f4f9;
+            border-radius: 5px;
+            padding: 1px 5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .86em;
+        }
+
+        .endpoints {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 10px;
+        }
+
+        .endpoint {
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 11px 13px;
+            background: #fbfcfe;
+        }
+
+        .endpoint .method {
+            display: inline-block;
+            min-width: 52px;
+            font-weight: 700;
+            font-size: .78rem;
+            color: var(--accent);
+        }
+
+        .endpoint .path {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .88rem;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: .85rem;
+            padding: 8px 24px 28px;
+        }
+
+        @media (max-width: 640px) {
+            header { padding: 24px 18px; }
+            main { padding: 16px; }
+            section { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Office Supplies Management</h1>
+    <p>Spring Boot REST API · КР №3 · слои Controller → Service → Repository → PostgreSQL</p>
+</header>
+
+<main>
+    <section>
+        <h2>Вход в систему</h2>
+        <form id="login-form" class="toolbar">
+            <label for="username">Логин</label>
+            <input id="username" name="username" autocomplete="username" required maxlength="80">
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password" autocomplete="current-password"
+                   required maxlength="72">
+            <button type="submit">Войти</button>
+            <button id="logout" class="secondary" type="button" hidden>Выйти</button>
+        </form>
+        <div id="auth-status" class="status-line">Войдите, чтобы просматривать данные.</div>
+        <form id="change-password-form" class="toolbar" hidden>
+            <label for="current-password">Текущий пароль</label>
+            <input id="current-password" name="current-password" type="password"
+                   autocomplete="current-password" required maxlength="72">
+            <label for="new-password">Новый пароль</label>
+            <input id="new-password" name="new-password" type="password" autocomplete="new-password"
+                   required minlength="12" maxlength="72">
+            <button type="submit">Сменить пароль</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Состояние сервиса</h2>
+        <div class="toolbar">
+            <button id="refresh">Обновить данные</button>
+            <button id="health" class="secondary">Проверить /actuator/health</button>
+            <a href="/swagger-ui.html" target="_blank" rel="noopener">
+                <button class="secondary" type="button">Swagger UI</button>
+            </a>
+            <a href="/v3/api-docs" target="_blank" rel="noopener">
+                <button class="secondary" type="button">OpenAPI JSON</button>
+            </a>
+        </div>
+        <div id="status" class="status-line"></div>
+        <div class="cards" id="overview" style="margin-top: 14px;">
+            <div class="card"><div class="label">Сотрудники</div><div class="value" data-metric="employeeCount">—</div></div>
+            <div class="card"><div class="label">Активные</div><div class="value" data-metric="activeEmployeeCount">—</div></div>
+            <div class="card"><div class="label">Заявки</div><div class="value" data-metric="requestCount">—</div></div>
+            <div class="card"><div class="label">Позиции</div><div class="value" data-metric="itemCount">—</div></div>
+            <div class="card"><div class="label">Общая сумма</div><div class="value" data-metric="totalAmount">—</div></div>
+            <div class="card"><div class="label">Средняя заявка</div><div class="value" data-metric="averageRequestAmount">—</div></div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Последние заявки</h2>
+        <div id="requests-status" class="status-line"></div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Дата</th>
+                    <th>Сотрудник</th>
+                    <th>Отдел</th>
+                    <th>Статус</th>
+                    <th>Позиций</th>
+                    <th>Сумма</th>
+                </tr>
+                </thead>
+                <tbody id="requests-body">
+                <tr><td colspan="7" class="muted">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="management" hidden>
+        <h2>Сотрудники</h2>
+        <form id="employee-form" class="form-grid">
+            <label>ФИО<input name="fullName" required minlength="2" maxlength="150"></label>
+            <label>Email<input name="email" type="email" required maxlength="200"></label>
+            <label>Отдел<input name="department" required minlength="2" maxlength="100"></label>
+            <label>Должность<input name="position" required minlength="2" maxlength="100"></label>
+            <div class="actions">
+                <button id="employee-submit" type="submit">Добавить сотрудника</button>
+                <button id="employee-cancel" class="secondary" type="button" hidden>Отмена</button>
+            </div>
+        </form>
+        <div id="employees-status" class="status-line"></div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>ФИО</th><th>Email</th><th>Отдел</th><th>Должность</th><th>Статус</th><th>Действия</th></tr></thead>
+                <tbody id="employees-body"><tr><td colspan="6" class="muted">Загрузка…</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="request-management" hidden>
+        <h2>Управление заявками</h2>
+        <h3>Новая заявка</h3>
+        <form id="request-create-form" class="form-grid">
+            <label>Сотрудник<select name="employeeId" required></select></label>
+            <label>Дата<input name="requestDate" type="date" required></label>
+            <label>Комментарий<input name="comment" maxlength="1000"></label>
+            <label>Позиция<input name="itemName" required maxlength="200"></label>
+            <label>Категория<input name="itemCategory" required maxlength="100"></label>
+            <label>Количество<input name="itemQuantity" type="number" min="1" max="100000" value="1" required></label>
+            <label>Единица<input name="itemUnit" required maxlength="20" value="шт."></label>
+            <label>Цена за единицу<input name="itemPrice" type="number" min="0" max="9999999.99" step="0.01" value="0.00" required></label>
+            <button type="submit">Создать заявку</button>
+        </form>
+        <div id="managed-requests-status" class="status-line"></div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead><tr><th>№</th><th>Дата</th><th>Сотрудник</th><th>Статус</th><th>Позиций</th><th>Сумма</th><th>Действия</th></tr></thead>
+                <tbody id="managed-requests-body"><tr><td colspan="7" class="muted">Загрузка…</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog id="request-dialog">
+        <form id="request-edit-form">
+            <h2 id="request-dialog-title">Заявка</h2>
+            <div class="form-grid">
+                <label>Дата<input name="requestDate" type="date" required></label>
+                <label>Комментарий<input name="comment" maxlength="1000"></label>
+                <button type="submit">Сохранить изменения</button>
+            </div>
+        </form>
+        <div id="request-items"></div>
+        <form id="request-item-form" class="form-grid">
+            <label>Позиция<input name="name" required maxlength="200"></label>
+            <label>Категория<input name="category" required maxlength="100"></label>
+            <label>Количество<input name="quantity" type="number" min="1" max="100000" value="1" required></label>
+            <label>Единица<input name="unit" required maxlength="20" value="шт."></label>
+            <label>Цена за единицу<input name="unitPrice" type="number" min="0" max="9999999.99" step="0.01" value="0.00" required></label>
+            <button type="submit">Добавить позицию</button>
+        </form>
+        <div class="form-grid" style="margin-top: 12px;">
+            <label>Допустимый следующий статус<select id="request-next-status"></select></label>
+            <button id="request-change-status" type="button">Изменить статус</button>
+            <button id="request-close" class="secondary" type="button">Закрыть</button>
+        </div>
+        <div id="request-dialog-status" class="status-line"></div>
+    </dialog>
+
+    <section>
+        <h2>Основные endpoints</h2>
+        <div class="endpoints">
+            <div class="endpoint"><span class="method">GET</span><span class="path">/api/employees</span><br><span class="muted">Список сотрудников, фильтры <code>query</code>, <code>active</code></span></div>
+            <div class="endpoint"><span class="method">POST</span><span class="path">/api/employees</span><br><span class="muted">Создание сотрудника</span></div>
+            <div class="endpoint"><span class="method">GET</span><span class="path">/api/requests</span><br><span class="muted">Список заявок с фильтрами</span></div>
+            <div class="endpoint"><span class="method">POST</span><span class="path">/api/requests</span><br><span class="muted">Создание заявки с позициями</span></div>
+            <div class="endpoint"><span class="method">PATCH</span><span class="path">/api/requests/{id}/status</span><br><span class="muted">Смена статуса по допустимому переходу</span></div>
+            <div class="endpoint"><span class="method">GET</span><span class="path">/api/statistics/overall</span><br><span class="muted">Общая сводка</span></div>
+            <div class="endpoint"><span class="method">GET</span><span class="path">/api/export/requests.xlsx</span><br><span class="muted">Excel-выгрузка выборки</span></div>
+            <div class="endpoint"><span class="method">GET</span><span class="path">/actuator/health</span><br><span class="muted">Проверка состояния приложения</span></div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    Учебный проект. Демонстрационные учётные данные PostgreSQL не предназначены для production.
+</footer>
+
+<script>
+    const statusEl = document.getElementById('status');
+    const requestsStatusEl = document.getElementById('requests-status');
+    const requestsBody = document.getElementById('requests-body');
+    const authStatusEl = document.getElementById('auth-status');
+    const loginForm = document.getElementById('login-form');
+    const changePasswordForm = document.getElementById('change-password-form');
+    const logoutButton = document.getElementById('logout');
+    const employeeForm = document.getElementById('employee-form');
+    const employeesBody = document.getElementById('employees-body');
+    const requestCreateForm = document.getElementById('request-create-form');
+    const managedRequestsBody = document.getElementById('managed-requests-body');
+    const requestDialog = document.getElementById('request-dialog');
+    const requestEditForm = document.getElementById('request-edit-form');
+    const requestItemForm = document.getElementById('request-item-form');
+    let accessToken = null;
+    let currentUser = null;
+    let editingEmployeeId = null;
+    let activeRequest = null;
+    let employees = [];
+
+    const money = new Intl.NumberFormat('ru-RU', {
+        style: 'currency', currency: 'RUB', minimumFractionDigits: 2
+    });
+
+    function setStatus(element, text, kind) {
+        element.textContent = text;
+        element.className = 'status-line' + (kind ? ' ' + kind : '');
+    }
+
+    function localDate() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
+    }
+
+    function setAuthenticated(authenticated, message) {
+        loginForm.hidden = authenticated;
+        logoutButton.hidden = !authenticated;
+        setStatus(authStatusEl, message, authenticated ? 'ok' : '');
+    }
+
+    async function refreshAccessToken() {
+        const refreshToken = sessionStorage.getItem('refreshToken');
+        if (!refreshToken) {
+            accessToken = null;
+            setAuthenticated(false, 'Войдите, чтобы просматривать данные.');
+            return false;
+        }
+        const response = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ refreshToken })
+        });
+        if (!response.ok) {
+            sessionStorage.removeItem('refreshToken');
+            accessToken = null;
+            setAuthenticated(false, 'Сессия истекла. Войдите снова.');
+            return false;
+        }
+        const tokens = await response.json();
+        accessToken = tokens.accessToken;
+        sessionStorage.setItem('refreshToken', tokens.refreshToken);
+        return true;
+    }
+
+    async function apiFetch(url, options = {}, retry = true) {
+        const headers = new Headers(options.headers || {});
+        headers.set('Accept', 'application/json');
+        if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
+        const response = await fetch(url, { ...options, headers });
+        if (response.status === 401 && retry && url.startsWith('/api/')
+                && !url.startsWith('/api/auth/')) {
+            if (await refreshAccessToken()) return apiFetch(url, options, false);
+        }
+        if (!response.ok) {
+            let detail = '';
+            try {
+                const errorBody = await response.clone().json();
+                detail = errorBody.detail || errorBody.message || '';
+            } catch (_) {
+                detail = '';
+            }
+            throw new Error(detail || ('HTTP ' + response.status + ' для ' + url));
+        }
+        return response;
+    }
+
+    async function sendJson(url, method, body) {
+        const response = await apiFetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        return response.status === 204 ? null : response.json();
+    }
+
+    async function getJson(url) {
+        const response = await apiFetch(url);
+        return response.json();
+    }
+
+    async function loadOverview() {
+        const stats = await getJson('/api/statistics/overall');
+        document.querySelectorAll('[data-metric]').forEach(el => {
+            const key = el.dataset.metric;
+            const value = stats[key];
+            el.textContent = key.toLowerCase().includes('amount')
+                ? money.format(Number(value ?? 0))
+                : Number(value ?? 0).toLocaleString('ru-RU');
+        });
+    }
+
+    async function loadRequests() {
+        const requests = await getJson('/api/requests?sortBy=DATE&direction=DESC');
+        const rows = requests.slice(0, 10).map(request => `
+            <tr>
+                <td>${request.id}</td>
+                <td>${escapeHtml(request.requestDate)}</td>
+                <td>${escapeHtml(request.employeeName)}</td>
+                <td>${escapeHtml(request.employeeDepartment)}</td>
+                <td><span class="badge ${escapeHtml(request.status)}">${escapeHtml(request.statusName)}</span></td>
+                <td>${request.itemCount}</td>
+                <td>${money.format(Number(request.total ?? 0))}</td>
+            </tr>`);
+        requestsBody.innerHTML = rows.length
+            ? rows.join('')
+            : '<tr><td colspan="7" class="muted">Заявок пока нет. Добавьте демо-данные через POST /api/admin/seed.</td></tr>';
+        setStatus(requestsStatusEl, 'Показано ' + Math.min(requests.length, 10) + ' из ' + requests.length + ' заявок.', 'ok');
+    }
+
+    function resetEmployeeForm() {
+        editingEmployeeId = null;
+        employeeForm.reset();
+        document.getElementById('employee-submit').textContent = 'Добавить сотрудника';
+        document.getElementById('employee-cancel').hidden = true;
+    }
+
+    async function loadEmployees() {
+        employees = await getJson('/api/employees?sortBy=FULL_NAME&direction=ASC');
+        employeesBody.innerHTML = employees.length ? employees.map(employee => `
+            <tr>
+                <td>${escapeHtml(employee.fullName)}</td><td>${escapeHtml(employee.email)}</td>
+                <td>${escapeHtml(employee.department)}</td><td>${escapeHtml(employee.position)}</td>
+                <td>${employee.active ? 'Активен' : 'Неактивен'}</td>
+                <td><div class="actions">
+                    <button type="button" data-employee-action="edit" data-id="${employee.id}">Изменить</button>
+                    <button type="button" class="secondary" data-employee-action="toggle" data-id="${employee.id}">${employee.active ? 'Деактивировать' : 'Активировать'}</button>
+                    <button type="button" class="danger" data-employee-action="delete" data-id="${employee.id}">Удалить</button>
+                </div></td>
+            </tr>`).join('') : '<tr><td colspan="6" class="muted">Сотрудников пока нет.</td></tr>';
+
+        const activeEmployees = employees.filter(employee => employee.active);
+        requestCreateForm.elements.employeeId.innerHTML = activeEmployees.map(employee =>
+            `<option value="${employee.id}">${escapeHtml(employee.fullName)} — ${escapeHtml(employee.department)}</option>`
+        ).join('');
+        requestCreateForm.querySelector('button[type="submit"]').disabled = activeEmployees.length === 0;
+        if (!activeEmployees.length) {
+            requestCreateForm.elements.employeeId.innerHTML = '<option value="">Нет активных сотрудников</option>';
+        }
+        setStatus(document.getElementById('employees-status'), employees.length + ' сотрудников.', 'ok');
+    }
+
+    async function loadManagedRequests() {
+        const requests = await getJson('/api/requests?sortBy=DATE&direction=DESC');
+        managedRequestsBody.innerHTML = requests.length ? requests.map(request => {
+            const deletable = ['NEW', 'REJECTED', 'CANCELLED'].includes(request.status);
+            return `<tr>
+                <td>${request.id}</td><td>${escapeHtml(request.requestDate)}</td>
+                <td>${escapeHtml(request.employeeName)}</td>
+                <td><span class="badge ${escapeHtml(request.status)}">${escapeHtml(request.statusName)}</span></td>
+                <td>${request.itemCount}</td><td>${money.format(Number(request.total ?? 0))}</td>
+                <td><div class="actions">
+                    <button type="button" data-request-action="edit" data-id="${request.id}">Изменить</button>
+                    <button type="button" class="danger" data-request-action="delete" data-id="${request.id}" ${deletable ? '' : 'disabled'}>Удалить</button>
+                </div></td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="7" class="muted">Заявок пока нет.</td></tr>';
+        setStatus(document.getElementById('managed-requests-status'), requests.length + ' заявок.', 'ok');
+    }
+
+    async function refreshManagement() {
+        if (!currentUser || !['ADMIN', 'EDITOR'].includes(currentUser.role) || currentUser.mustChangePassword) return;
+        await Promise.all([loadEmployees(), loadManagedRequests()]);
+    }
+
+    async function openRequestEditor(requestId) {
+        const request = await getJson('/api/requests/' + requestId);
+        activeRequest = request;
+        document.getElementById('request-dialog-title').textContent = 'Заявка №' + request.id + ' · ' + request.statusName;
+        requestEditForm.elements.requestDate.value = request.requestDate;
+        requestEditForm.elements.comment.value = request.comment || '';
+        requestEditForm.querySelector('button[type="submit"]').disabled = !request.editable;
+        requestItemForm.hidden = !request.editable;
+        document.getElementById('request-items').innerHTML = '<h3>Позиции</h3>' + request.items.map(item => `
+            <form class="item-editor" data-item-id="${item.id}">
+                <div class="form-grid">
+                    <label>Наименование<input name="name" required maxlength="200" value="${escapeHtml(item.name)}"></label>
+                    <label>Категория<input name="category" required maxlength="100" value="${escapeHtml(item.category)}"></label>
+                    <label>Количество<input name="quantity" type="number" min="1" max="100000" required value="${item.quantity}"></label>
+                    <label>Единица<input name="unit" required maxlength="20" value="${escapeHtml(item.unit)}"></label>
+                    <label>Цена<input name="unitPrice" type="number" min="0" max="9999999.99" step="0.01" required value="${item.unitPrice}"></label>
+                    <div class="actions">
+                        <button type="submit" ${request.editable ? '' : 'disabled'}>Сохранить</button>
+                        <button type="button" class="danger" data-item-delete="${item.id}" ${request.editable && request.items.length > 1 ? '' : 'disabled'}>Удалить</button>
+                    </div>
+                </div>
+            </form>`).join('');
+        const transitions = request.allowedTransitions || [];
+        document.getElementById('request-next-status').innerHTML = transitions.length
+            ? transitions.map(status => `<option value="${escapeHtml(status)}">${escapeHtml(status)}</option>`).join('')
+            : '<option value="">Нет допустимых переходов</option>';
+        document.getElementById('request-change-status').disabled = transitions.length === 0;
+        setStatus(document.getElementById('request-dialog-status'),
+            request.editable ? 'Новая заявка: можно изменить шапку и позиции.' : 'Редактирование недоступно для этого статуса.', '');
+        requestDialog.showModal();
+    }
+
+    async function refresh() {
+        setStatus(statusEl, 'Загрузка…');
+        try {
+            await Promise.all([loadOverview(), loadRequests()]);
+            await refreshManagement();
+            setStatus(statusEl, 'Данные обновлены: ' + new Date().toLocaleTimeString('ru-RU'), 'ok');
+        } catch (error) {
+            setStatus(statusEl, 'Не удалось загрузить данные: ' + error.message, 'error');
+        }
+    }
+
+    async function checkHealth() {
+        setStatus(statusEl, 'Проверка…');
+        try {
+            const health = await getJson('/actuator/health');
+            setStatus(statusEl, 'Состояние: ' + health.status, health.status === 'UP' ? 'ok' : 'error');
+        } catch (error) {
+            setStatus(statusEl, 'Сервис недоступен: ' + error.message, 'error');
+        }
+    }
+
+    async function loadCurrentUser() {
+        const response = await apiFetch('/api/auth/me');
+        const user = await response.json();
+        currentUser = user;
+        setAuthenticated(true, user.username + ' · ' + user.role);
+        changePasswordForm.hidden = !user.mustChangePassword;
+        const canManage = ['ADMIN', 'EDITOR'].includes(user.role) && !user.mustChangePassword;
+        document.getElementById('management').hidden = !canManage;
+        document.getElementById('request-management').hidden = !canManage;
+        if (user.mustChangePassword) {
+            setStatus(authStatusEl, 'Для продолжения необходимо сменить временный пароль.', 'error');
+        }
+        return user;
+    }
+
+    loginForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        setStatus(authStatusEl, 'Выполняется вход…');
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    username: loginForm.elements.username.value,
+                    password: loginForm.elements.password.value
+                })
+            });
+            if (!response.ok) throw new Error('Неверный логин/пароль или вход временно заблокирован.');
+            const tokens = await response.json();
+            accessToken = tokens.accessToken;
+            sessionStorage.setItem('refreshToken', tokens.refreshToken);
+            loginForm.elements.password.value = '';
+            const user = await loadCurrentUser();
+            if (!user.mustChangePassword) await refresh();
+        } catch (error) {
+            setStatus(authStatusEl, error.message, 'error');
+        }
+    });
+
+    changePasswordForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const newPassword = changePasswordForm.elements['new-password'].value;
+        const currentPassword = changePasswordForm.elements['current-password'].value;
+        try {
+            const response = await apiFetch('/api/auth/change-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    currentPassword,
+                    newPassword
+                })
+            });
+            if (!response.ok) throw new Error('Не удалось сменить пароль. Новый пароль должен содержать не менее 12 символов, строчные и прописные буквы, цифру и спецсимвол.');
+            changePasswordForm.elements['current-password'].value = '';
+            changePasswordForm.elements['new-password'].value = '';
+            accessToken = null;
+            sessionStorage.removeItem('refreshToken');
+            changePasswordForm.hidden = true;
+            setAuthenticated(false, 'Пароль изменён. Войдите с новым паролем.');
+        } catch (error) {
+            setStatus(authStatusEl, error.message, 'error');
+        }
+    });
+
+    logoutButton.addEventListener('click', async () => {
+        const refreshToken = sessionStorage.getItem('refreshToken');
+        try {
+            if (refreshToken) {
+                await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refreshToken })
+                });
+            }
+        } finally {
+            accessToken = null;
+            sessionStorage.removeItem('refreshToken');
+            changePasswordForm.hidden = true;
+            currentUser = null;
+            document.getElementById('management').hidden = true;
+            document.getElementById('request-management').hidden = true;
+            resetEmployeeForm();
+            employeesBody.innerHTML = '<tr><td colspan="6" class="muted">Войдите, чтобы загрузить сотрудников.</td></tr>';
+            managedRequestsBody.innerHTML = '<tr><td colspan="7" class="muted">Войдите, чтобы загрузить заявки.</td></tr>';
+            setAuthenticated(false, 'Вы вышли из системы.');
+            requestsBody.innerHTML = '<tr><td colspan="7" class="muted">Войдите, чтобы загрузить заявки.</td></tr>';
+        }
+    });
+
+    employeeForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const employee = Object.fromEntries(new FormData(employeeForm));
+        try {
+            await sendJson(editingEmployeeId ? '/api/employees/' + editingEmployeeId : '/api/employees',
+                editingEmployeeId ? 'PUT' : 'POST', employee);
+            resetEmployeeForm();
+            await refreshManagement();
+            setStatus(document.getElementById('employees-status'), 'Данные сотрудника сохранены.', 'ok');
+        } catch (error) {
+            setStatus(document.getElementById('employees-status'), error.message, 'error');
+        }
+    });
+
+    document.getElementById('employee-cancel').addEventListener('click', resetEmployeeForm);
+    employeesBody.addEventListener('click', async event => {
+        const button = event.target.closest('button[data-employee-action]');
+        if (!button) return;
+        const employee = employees.find(item => item.id === Number(button.dataset.id));
+        if (!employee) return;
+        try {
+            if (button.dataset.employeeAction === 'edit') {
+                editingEmployeeId = employee.id;
+                for (const field of ['fullName', 'email', 'department', 'position']) {
+                    employeeForm.elements[field].value = employee[field];
+                }
+                document.getElementById('employee-submit').textContent = 'Сохранить изменения';
+                document.getElementById('employee-cancel').hidden = false;
+                employeeForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (button.dataset.employeeAction === 'toggle') {
+                await sendJson('/api/employees/' + employee.id + '/active', 'PATCH', { active: !employee.active });
+                await refreshManagement();
+            } else if (button.dataset.employeeAction === 'delete'
+                    && confirm('Удалить сотрудника «' + employee.fullName + '»?')) {
+                await sendJson('/api/employees/' + employee.id, 'DELETE');
+                await refreshManagement();
+            }
+        } catch (error) {
+            setStatus(document.getElementById('employees-status'), error.message, 'error');
+        }
+    });
+
+    requestCreateForm.elements.requestDate.value = localDate();
+    requestCreateForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = requestCreateForm.elements;
+        const request = {
+            employeeId: Number(form.employeeId.value),
+            requestDate: form.requestDate.value,
+            comment: form.comment.value,
+            items: [{
+                name: form.itemName.value,
+                category: form.itemCategory.value,
+                quantity: Number(form.itemQuantity.value),
+                unit: form.itemUnit.value,
+                unitPrice: Number(form.itemPrice.value)
+            }]
+        };
+        try {
+            await sendJson('/api/requests', 'POST', request);
+            requestCreateForm.reset();
+            requestCreateForm.elements.requestDate.value = localDate();
+            requestCreateForm.elements.itemQuantity.value = '1';
+            requestCreateForm.elements.itemUnit.value = 'шт.';
+            requestCreateForm.elements.itemPrice.value = '0.00';
+            await refresh();
+            setStatus(document.getElementById('managed-requests-status'), 'Заявка создана.', 'ok');
+        } catch (error) {
+            setStatus(document.getElementById('managed-requests-status'), error.message, 'error');
+        }
+    });
+
+    managedRequestsBody.addEventListener('click', async event => {
+        const button = event.target.closest('button[data-request-action]');
+        if (!button) return;
+        const requestId = Number(button.dataset.id);
+        try {
+            if (button.dataset.requestAction === 'edit') {
+                await openRequestEditor(requestId);
+            } else if (button.dataset.requestAction === 'delete'
+                    && confirm('Удалить заявку №' + requestId + '?')) {
+                await sendJson('/api/requests/' + requestId, 'DELETE');
+                await refresh();
+            }
+        } catch (error) {
+            setStatus(document.getElementById('managed-requests-status'), error.message, 'error');
+        }
+    });
+
+    requestEditForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!activeRequest) return;
+        try {
+            await sendJson('/api/requests/' + activeRequest.id, 'PUT', {
+                requestDate: requestEditForm.elements.requestDate.value,
+                comment: requestEditForm.elements.comment.value
+            });
+            await openRequestEditor(activeRequest.id);
+            await refresh();
+            setStatus(document.getElementById('request-dialog-status'), 'Шапка заявки сохранена.', 'ok');
+        } catch (error) {
+            setStatus(document.getElementById('request-dialog-status'), error.message, 'error');
+        }
+    });
+
+    document.getElementById('request-items').addEventListener('submit', async event => {
+        const form = event.target.closest('form[data-item-id]');
+        if (!form || !activeRequest) return;
+        event.preventDefault();
+        const fields = Object.fromEntries(new FormData(form));
+        fields.quantity = Number(fields.quantity);
+        fields.unitPrice = Number(fields.unitPrice);
+        try {
+            await sendJson('/api/requests/' + activeRequest.id + '/items/' + form.dataset.itemId, 'PUT', fields);
+            await openRequestEditor(activeRequest.id);
+            await refresh();
+        } catch (error) {
+            setStatus(document.getElementById('request-dialog-status'), error.message, 'error');
+        }
+    });
+
+    document.getElementById('request-items').addEventListener('click', async event => {
+        const button = event.target.closest('button[data-item-delete]');
+        if (!button || !activeRequest) return;
+        try {
+            await sendJson('/api/requests/' + activeRequest.id + '/items/' + button.dataset.itemDelete, 'DELETE');
+            await openRequestEditor(activeRequest.id);
+            await refresh();
+        } catch (error) {
+            setStatus(document.getElementById('request-dialog-status'), error.message, 'error');
+        }
+    });
+
+    requestItemForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!activeRequest) return;
+        const item = Object.fromEntries(new FormData(requestItemForm));
+        item.quantity = Number(item.quantity);
+        item.unitPrice = Number(item.unitPrice);
+        try {
+            await sendJson('/api/requests/' + activeRequest.id + '/items', 'POST', item);
+            requestItemForm.reset();
+            requestItemForm.elements.quantity.value = '1';
+            requestItemForm.elements.unit.value = 'шт.';
+            requestItemForm.elements.unitPrice.value = '0.00';
+            await openRequestEditor(activeRequest.id);
+            await refresh();
+        } catch (error) {
+            setStatus(document.getElementById('request-dialog-status'), error.message, 'error');
+        }
+    });
+
+    document.getElementById('request-change-status').addEventListener('click', async () => {
+        if (!activeRequest) return;
+        const status = document.getElementById('request-next-status').value;
+        if (!status) return;
+        try {
+            await sendJson('/api/requests/' + activeRequest.id + '/status', 'PATCH', { status });
+            await openRequestEditor(activeRequest.id);
+            await refresh();
+        } catch (error) {
+            setStatus(document.getElementById('request-dialog-status'), error.message, 'error');
+        }
+    });
+
+    document.getElementById('request-close').addEventListener('click', () => requestDialog.close());
+
+    document.getElementById('refresh').addEventListener('click', refresh);
+    document.getElementById('health').addEventListener('click', checkHealth);
+
+    setStatus(statusEl, 'Войдите в систему, чтобы загрузить защищённые данные.');
+    if (sessionStorage.getItem('refreshToken')) {
+        refreshAccessToken()
+            .then(authenticated => authenticated && loadCurrentUser())
+            .then(user => user && !user.mustChangePassword && refresh())
+            .catch(error => setStatus(authStatusEl, error.message, 'error'));
+    }
+</script>
+</body>
+</html>

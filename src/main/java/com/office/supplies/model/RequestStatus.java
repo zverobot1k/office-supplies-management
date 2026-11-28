@@ -49,6 +49,14 @@ public enum RequestStatus {
         return this == NEW;
     }
 
+    /**
+     * Удалять разрешено только заявки, которые ещё не дошли до согласования
+     * или были отклонены/отменены. Правило используется и сервисом, и API.
+     */
+    public boolean isDeletable() {
+        return this == NEW || this == REJECTED || this == CANCELLED;
+    }
+
     public boolean isTerminal() {
         return allowedTransitions().isEmpty();
     }

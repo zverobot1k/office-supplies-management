@@ -157,9 +157,7 @@ public final class RequestService {
 
     public void delete(long requestId) {
         SupplyRequest request = get(requestId);
-        if (request.status() != RequestStatus.NEW
-                && request.status() != RequestStatus.REJECTED
-                && request.status() != RequestStatus.CANCELLED) {
+        if (!request.status().isDeletable()) {
             throw new BusinessException("Удалить можно только новую, отклонённую или отменённую заявку. "
                     + "Текущий статус: «" + request.status().displayName() + "».");
         }

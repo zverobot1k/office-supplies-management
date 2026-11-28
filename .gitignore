@@ -4,6 +4,7 @@ target/
 # Local configuration with credentials
 config.properties
 .env
+/test-credentials.txt
 
 # Generated exports and logs
 exports/
@@ -18,3 +19,6 @@ logs/
 
 # Testcontainers / Docker leftovers
 .testcontainers/
+
+# Личная шпаргалка к защите КР №3 (не коммитится)
+KR3_DEFENSE_GUIDE.md

@@ -38,7 +38,8 @@ public record AppConfig(
             loadFileProperties(properties, configFile);
         }
 
-        String dbUrl = environment("DB_URL", properties.getProperty("db.url"));
+        String dbUrl = environment("DB_URL", properties.getProperty("db.url",
+                "jdbc:postgresql://localhost:5433/office_supplies"));
         String dbUser = environment("DB_USER", properties.getProperty("db.user"));
         String dbPassword = environment("DB_PASSWORD", properties.getProperty("db.password"));
         String poolSizeValue = environment("DB_POOL_SIZE", properties.getProperty("db.poolSize", "5"));

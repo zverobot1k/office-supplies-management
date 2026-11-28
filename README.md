@@ -1,7 +1,8 @@
-# Office Supplies Management — КР №1 + КР №2
+# Office Supplies Management — КР №1 + КР №2 + КР №3
 
-Система управления заявками на офисные материалы: PostgreSQL + JDBC и два
-пользовательских интерфейса — основной **JavaFX** и консольный режим.
+Система управления заявками на офисные материалы: PostgreSQL, JDBC, JavaFX,
+консоль и **Spring Boot REST API**. Все интерфейсы работают поверх одного
+предметного ядра, поэтому бизнес-правила не дублируются.
 
 Проект развивается последовательно:
 
@@ -9,12 +10,16 @@
   Excel-экспорт, демо-данные и SQL-скрипты.
 - **КР №2** — полноценный JavaFX-интерфейс поверх тех же контроллеров и сервисов:
   таблицы, фильтры, формы, диалоги, график, обработка ошибок и CSS-оформление.
-- **КР №3** (Spring Boot) намеренно ещё не реализована.
+- **КР №3** — Spring Boot REST API: DI-контейнер, Java-конфигурация, типизированные
+  свойства, Bean Validation, единая обработка ошибок RFC 7807, OpenAPI/Swagger UI,
+  Actuator и интеграционные тесты на Testcontainers.
 
 ## Содержание
 
 - [Возможности](#возможности)
 - [Интерфейс JavaFX](#интерфейс-javafx)
+- [REST API (КР №3)](#rest-api-кр-3)
+- [Подробный гайд REST/Spring/Hibernate](docs/REST-SPRING-HIBERNATE-DEFENSE.md)
 - [Технологии](#технологии)
 - [Быстрый старт](#быстрый-старт)
 - [Конфигурация](#конфигурация)
@@ -47,11 +52,13 @@
   статистика по месяцам (включая месяцы без заявок).
 - **Excel-экспорт**: XLSX с листами «Заявки» и «Позиции», итоговыми строками,
   автофильтром, закреплённой шапкой и денежными/датовыми форматами.
-- **Два UI**: JavaFX (основной) и консоль (резервный/автоматизация).
+- **Три интерфейса**: JavaFX (основной), консоль (резервный/автоматизация) и REST API
+  со Swagger UI и веб-интерфейсом управления.
 - **Демонстрационные данные**: 11 сотрудников, 14 заявок и 38 позиций, покрывающих все
-  статусы и разные периоды; добавляются из меню JavaFX или командой `--seed`.
-- **Надёжность**: транзакционное создание заявки с позициями, валидация на уровне сервисов
-  и ограничения целостности на уровне PostgreSQL; ошибки показываются понятными диалогами.
+  статусы и разные периоды; добавляются из меню JavaFX, командой `--seed` или
+  `POST /api/admin/seed`.
+- **Надёжность**: транзакционное создание заявки с позициями, валидация на уровне сервисов,
+  Bean Validation на уровне API и ограничения целостности на уровне PostgreSQL.
 
 ## Интерфейс JavaFX
 
@@ -94,12 +101,202 @@
 UI не содержит SQL и бизнес-логики: все операции выполняются через существующие
 контроллеры и сервисы.
 
+## REST API (КР №3)
+
+Spring Boot-приложение стартует в том же JAR, что JavaFX и консоль:
+
+```bash
+java -jar target/office-supplies-management.jar --web
+# другой порт:
+java -jar target/office-supplies-management.jar --web --server.port=9090
+# или без сборки JAR:
+mvn spring-boot:run
+```
+
+После запуска доступны:
+
+| Адрес | Назначение |
+|---|---|
+| `http://localhost:8080/` | Веб-интерфейс: сводка, управление сотрудниками и заявками |
+| `http://localhost:8080/swagger-ui.html` | Swagger UI |
+| `http://localhost:8080/v3/api-docs` | OpenAPI-спецификация в JSON |
+| `http://localhost:8080/actuator/health` | Проверка состояния приложения |
+| `http://localhost:8080/actuator/info` | Информация о приложении |
+
+### Основные endpoints
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `GET` | `/api/employees` | Список сотрудников (`query`, `active`, `sortBy`, `direction`) |
+| `GET` | `/api/employees/{id}` | Сотрудник по ID |
+| `POST` | `/api/employees` | Создание сотрудника |
+| `PUT` | `/api/employees/{id}` | Редактирование сотрудника |
+| `PATCH` | `/api/employees/{id}/active` | Активация/деактивация |
+| `DELETE` | `/api/employees/{id}` | Удаление сотрудника без заявок |
+| `GET` | `/api/requests` | Список заявок с фильтрами и сортировкой |
+| `GET` | `/api/requests/{id}` | Заявка с позициями и допустимыми переходами |
+| `POST` | `/api/requests` | Создание заявки с позициями |
+| `PUT` | `/api/requests/{id}` | Изменение даты/комментария |
+| `PATCH` | `/api/requests/{id}/status` | Смена статуса |
+| `DELETE` | `/api/requests/{id}` | Удаление заявки |
+| `POST` | `/api/requests/{id}/items` | Добавление позиции |
+| `PUT` | `/api/requests/{id}/items/{itemId}` | Редактирование позиции |
+| `DELETE` | `/api/requests/{id}/items/{itemId}` | Удаление позиции |
+| `GET` | `/api/statistics/overall` | Общая сводка |
+| `GET` | `/api/statistics/statuses` | Статистика по статусам |
+| `GET` | `/api/statistics/categories?limit=10` | Топ категорий |
+| `GET` | `/api/statistics/employees?limit=10` | Топ сотрудников |
+| `GET` | `/api/statistics/monthly?months=12` | Статистика по месяцам |
+| `GET` | `/api/export/requests.xlsx` | Excel-выгрузка выборки |
+| `POST` | `/api/admin/seed` | Демонстрационные данные в пустую БД |
+
+Полные примеры запросов — в [`docs/api.http`](docs/api.http).
+
+В Swagger UI (`/swagger-ui.html`) сначала вызовите `POST /api/auth/login`,
+скопируйте значение `accessToken` из ответа, нажмите **Authorize** и вставьте
+токен без префикса `Bearer`. Swagger добавит заголовок автоматически.
+
+### Аутентификация и роли
+
+REST API требует JWT для бизнес-операций. Доступны роли `VIEWER` (чтение,
+списки, статистика), `EDITOR` (чтение, CRUD и Excel-экспорт) и `ADMIN`
+(всё перечисленное, управление учётными записями и `/api/admin/**`).
+Администратор создаёт пользователя `POST /api/auth/accounts` с JSON
+`{"username":"...","password":"...","role":"VIEWER|EDITOR|ADMIN"}`.
+Пароль при создании не возвращается; новая учётная запись обязана сменить
+его перед использованием остальных операций.
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `POST` | `/api/auth/login` | Логин по username/password; выдаёт краткоживущий access JWT и refresh token |
+| `POST` | `/api/auth/refresh` | Однократная ротация refresh token и получение новой пары токенов |
+| `POST` | `/api/auth/logout` | Отзыв refresh-сессии |
+| `GET` | `/api/auth/me` | Текущая учётная запись и признак обязательной смены пароля |
+| `POST` | `/api/auth/change-password` | Смена пароля по старому и новому значению |
+| `POST` | `/api/auth/accounts` | Создание пользователя администратором |
+
+Пароли хранятся только в виде BCrypt-хеша. После пяти неверных попыток входа
+учётная запись блокируется на 15 минут; ответы входа не раскрывают наличие
+пользователя. Refresh-токены хранятся только в виде SHA-256-хеша, ротируются
+при обновлении и отзываются при выходе. Access JWT действует 15 минут по
+умолчанию.
+После смены пароля все refresh-сессии отзываются; войдите снова для получения
+новой пары токенов.
+
+В веб-интерфейсе роли `EDITOR` и `ADMIN` могут создавать, редактировать,
+деактивировать и удалять сотрудников, а также создавать заявки, изменять их
+позиции и статусы. Роль `VIEWER` видит данные без элементов управления.
+Ограничения бизнес-правил сохраняются: позиции и шапку можно менять только у
+новой заявки; удаление доступно только для новых, отклонённых или отменённых
+заявок.
+
+Перед запуском REST-сервера задайте `JWT_SECRET` — Base64-строку, полученную
+из криптографически случайных минимум 32 байт. Например:
+
+```bash
+export JWT_SECRET="$(openssl rand -base64 32)"
+```
+
+Для первого администратора (опционально) задайте **обе** переменные
+`BOOTSTRAP_ADMIN_USERNAME` и `BOOTSTRAP_ADMIN_PASSWORD` при запуске. Они
+создают администратора только если такого логина ещё нет. Сильный пароль
+должен содержать не менее 12 символов, строчные и прописные буквы, цифру и
+спецсимвол (не более 72 байт UTF-8); первое действие этой учётной записи —
+смена пароля. Не задавайте пароль в командной строке/истории shell и не
+публикуйте вывод секретов; предпочтительны secret manager или защищённые
+переменные окружения. Без явного bootstrap аккаунты автоматически не
+создаются. Секреты не имеют встроенных значений по умолчанию.
+
+Для локального тестового заполнения БД выполните `scripts/seed-test-data.sh`.
+Скрипт загружает `db/seed.sql` только если таблица сотрудников пуста, затем
+создаёт временную ADMIN-учётную запись с BCrypt-хешем. Логин и пароль
+сохраняются в локальный `test-credentials.txt` (файл исключён из Git); после
+первого входа потребуется сменить пароль. `db/seed.sql` само по себе при
+старте приложения не запускается: демо-данные добавляются командой `--seed`,
+REST endpoint-ом администратора или указанным скриптом.
+
+При аутентификации передавайте access токен заголовком
+`Authorization: Bearer <accessToken>`. Login/refresh/logout примеры находятся
+в `docs/api.http`.
+
+### Примеры
+
+```bash
+# Список активных сотрудников
+curl 'http://localhost:8080/api/employees?active=true&sortBy=FULL_NAME&direction=ASC'
+
+# Создание сотрудника
+curl -X POST http://localhost:8080/api/employees \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "fullName": "Петров Пётр Петрович",
+        "email": "p.petrov@example.ru",
+        "department": "Отдел продаж",
+        "position": "Менеджер по продажам"
+      }'
+
+# Создание заявки с двумя позициями
+curl -X POST http://localhost:8080/api/requests \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "employeeId": 1,
+        "requestDate": "2026-11-14",
+        "comment": "Плановый заказ",
+        "items": [
+          {"name": "Бумага А4", "category": "Бумага",
+           "quantity": 10, "unit": "пачка", "unitPrice": 349.90},
+          {"name": "Ручка синяя", "category": "Канцелярия",
+           "quantity": 20, "unit": "шт.", "unitPrice": 89.50}
+        ]
+      }'
+
+# Согласование заявки
+curl -X PATCH http://localhost:8080/api/requests/1/status \
+  -H 'Content-Type: application/json' \
+  -d '{"status": "APPROVED"}'
+
+# Excel-выгрузка только новых заявок
+curl -OJ 'http://localhost:8080/api/export/requests.xlsx?status=NEW'
+```
+
+### Ошибки
+
+Все ошибки возвращаются в формате **RFC 7807 Problem Details** с полями
+`type`, `title`, `status`, `detail`, `instance` и `timestamp`:
+
+| Ситуация | HTTP-статус |
+|---|---|
+| Некорректное тело запроса или поля DTO | `400 Bad Request` + карта `errors` |
+| Некорректный query-параметр (например, неизвестный статус) | `400 Bad Request` |
+| Неверные учётные данные, refresh token или отсутствующий access JWT | `401 Unauthorized` |
+| Недостаточная роль или обязательная смена пароля ещё не выполнена | `403 Forbidden` |
+| Объект не найден | `404 Not Found` |
+| Нарушено бизнес-правило (например, удаление сотрудника с заявками) | `422 Unprocessable Entity` |
+| Ошибка БД или экспорта | `500 Internal Server Error` без stack trace в ответе |
+
+```json
+{
+  "type": "about:blank",
+  "title": "Ошибка валидации",
+  "status": 400,
+  "detail": "Запрос содержит некорректные поля.",
+  "instance": "/api/employees",
+  "timestamp": "2026-11-14T16:17:09.501924+03:00",
+  "errors": {
+    "email": "Некорректный email",
+    "fullName": "ФИО должно содержать от 2 до 150 символов"
+  }
+}
+```
+
 ## Технологии
 
 | Технология | Версия / назначение |
 |---|---|
 | Java | 21 (LTS), `maven.compiler.release=21` |
 | Maven | 3.9+ (проверено на 3.10.0) |
+| Spring Boot | 3.5.3: Web MVC, Validation, JDBC, Actuator, Test |
+| Springdoc OpenAPI | 2.8.6: Swagger UI и `/v3/api-docs` |
 | JavaFX | 21.0.7 (`javafx-controls`, CSS, таблицы, диалоги, диаграммы) |
 | PostgreSQL | 16 (Docker-образ `postgres:16-alpine`) |
 | JDBC | PostgreSQL JDBC Driver 42.7.14 |
@@ -119,17 +316,25 @@ UI не содержит SQL и бизнес-логики: все операци
 # 1. Локальная конфигурация (файл исключён из Git)
 cp config.properties.example config.properties
 
-# 2. PostgreSQL в Docker на порту 5433 (локальный PostgreSQL на 5432 не затрагивается)
+# 2. Создайте отдельный JWT signing key и задайте его до старта API.
+#    При необходимости передайте bootstrap-логин/пароль через secret manager.
+export JWT_SECRET="$(openssl rand -base64 32)"
+
+# 3. PostgreSQL и отдельный REST API в Docker Compose
 docker compose up -d
 
-# 3. Сборка исполняемого JAR
+# 4. Сборка JAR для консоли и JavaFX
 mvn clean package
 
-# 4. Первичное заполнение демонстрационными данными
+# 5. Первичное заполнение демонстрационными данными
 java -jar target/office-supplies-management.jar --seed
 
-# 5. Запуск JavaFX-интерфейса (режим по умолчанию)
+# 6. Запуск JavaFX-интерфейса (режим по умолчанию)
 java -jar target/office-supplies-management.jar
+
+# 7. REST API уже запущен в контейнере и доступен на http://localhost:8080
+#    Для отдельного запуска API вне Docker:
+java -jar target/office-supplies-management.jar --web
 ```
 
 Если `java`/`mvn` используют не JDK 21 (например, на macOS установлено несколько JDK):
@@ -142,22 +347,25 @@ export PATH="$JAVA_HOME/bin:$PATH"
 Запуск через Maven без сборки JAR:
 
 ```bash
-mvn javafx:run
+mvn javafx:run          # JavaFX
+mvn spring-boot:run     # REST API в отдельном локальном процессе
 ```
-
-Этот способ запускает JavaFX с module-path и не выводит предупреждение о classpath.
-При запуске `java -jar` JavaFX загружается из classpath: приложение работает,
-но JDK может вывести информационное предупреждение
-`Unsupported JavaFX configuration: classes were loaded from unnamed module`.
 
 Приложение при старте само создаёт схему БД (`CREATE TABLE IF NOT EXISTS`), поэтому
 отдельный ручной запуск `schema.sql` не обязателен.
+
+В Docker Compose REST API работает отдельным сервисом `api` и подключается к
+сервису `postgres` по внутренней сети Compose. API запускается после проверки
+готовности базы; порт по умолчанию — `8080` (можно изменить через `API_PORT`).
+Остановить только API можно командой `docker compose stop api`, а запустить
+только базу — `docker compose up -d postgres`.
 
 Полезные команды:
 
 ```bash
 java -jar target/office-supplies-management.jar --help
 java -jar target/office-supplies-management.jar --console   # консольный режим
+java -jar target/office-supplies-management.jar --web       # REST API
 java -jar target/office-supplies-management.jar --seed
 
 # Полный сброс демо-базы
@@ -183,20 +391,33 @@ app.exportDir=exports
 
 ## Конфигурация
 
-Источники применяются в порядке возрастания приоритета:
+JavaFX и консоль читают `config.properties` напрямую через `AppConfig`.
+Spring Boot дополнительно импортирует этот файл как внешний источник:
 
-1. `src/main/resources/application.properties` — значения по умолчанию;
-2. `config.properties` в рабочем каталоге (или путь из `-Dapp.config` / `APP_CONFIG`);
-3. переменные окружения.
+```properties
+spring.config.import=optional:file:./config.properties
+```
+
+Итоговый приоритет значений:
+
+1. значения по умолчанию в коде и `application.properties`;
+2. `config.properties` в рабочем каталоге;
+3. переменные окружения;
+4. аргументы командной строки Spring Boot (например, `--server.port=9090`).
 
 | Переменная | Свойство | Назначение | По умолчанию |
 |---|---|---|---|
-| `DB_URL` | `db.url` | JDBC URL PostgreSQL | `jdbc:postgresql://localhost:5433/office_supplies` |
-| `DB_USER` | `db.user` | Пользователь БД | не задан (обязателен) |
-| `DB_PASSWORD` | `db.password` | Пароль БД | пустой |
-| `DB_POOL_SIZE` | `db.poolSize` | Размер пула (1–20) | `5` |
-| `EXPORT_DIR` | `app.exportDir` | Каталог Excel-файлов | `exports` |
-| `APP_CONFIG` | — | Путь к файлу конфигурации | `config.properties` |
+| `DB_URL` | `db.url` / `spring.datasource.url` | JDBC URL PostgreSQL | `jdbc:postgresql://localhost:5433/office_supplies` |
+| `DB_USER` | `db.user` / `spring.datasource.username` | Пользователь БД | не задан |
+| `DB_PASSWORD` | `db.password` / `spring.datasource.password` | Пароль БД | пустой |
+| `DB_POOL_SIZE` | `db.poolSize` / пул Hikari | Размер пула | `5` |
+| `EXPORT_DIR` | `app.exportDir` / `app.export-dir` | Каталог Excel-файлов | `exports` |
+| `SERVER_PORT` | `server.port` | Порт REST API | `8080` |
+| `JWT_SECRET` | `app.auth.jwt-secret` | Base64-ключ подписи JWT, минимум 32 случайных байта | обязательно для REST |
+| `JWT_ACCESS_TTL` | `app.auth.access-token-ttl` | Время жизни access JWT | `PT15M` |
+| `JWT_REFRESH_TTL` | `app.auth.refresh-token-ttl` | Время жизни refresh-токена | `P7D` |
+| `BOOTSTRAP_ADMIN_USERNAME` | `app.auth.bootstrap-admin-username` | Логин первого администратора (вместе с паролем) | не задан |
+| `BOOTSTRAP_ADMIN_PASSWORD` | `app.auth.bootstrap-admin-password` | Начальный пароль администратора | не задан |
 
 `config.properties` исключён из Git. В репозитории хранится только
 `config.properties.example`. Пароли из `compose.yaml` (`office`/`office`) являются
@@ -296,8 +517,9 @@ java -jar target/office-supplies-management.jar --console
 ## Excel-экспорт
 
 В JavaFX-интерфейсе кнопка «Экспорт в Excel» выгружает заявки с учётом текущих
-фильтров. Файл сохраняется в `exports/` (или каталог из `app.exportDir`) с именем вида
-`requests-2026-11-14_15-31-08.xlsx`. После экспорта можно открыть папку из диалога.
+фильтров. В REST API файл скачивается по `GET /api/export/requests.xlsx` с теми же
+фильтрами в query-параметрах. Файл сохраняется в `exports/` (или каталог из
+`app.exportDir`) с именем вида `requests-2026-11-14_15-31-08.xlsx`.
 
 Лист **«Заявки»**:
 
@@ -312,8 +534,7 @@ java -jar target/office-supplies-management.jar --console
 ## Архитектура
 
 ```text
-JavaFX (MainView, RequestsView, EmployeesView, StatisticsView, диалоги)
-ConsoleApp / ConsoleIO
+JavaFX / Console / REST Controller
         │
         ▼
 Controllers: Employee, Request, Statistics, Export, Seed
@@ -328,23 +549,47 @@ Repository interfaces: EmployeeRepository,
                        StatisticsRepository
         │
         ▼
-JDBC implementations + HikariCP
+JavaFX / консоль: JDBC-реализации
+REST API: Hibernate-реализации (включая auth)
         │
         ▼
 PostgreSQL
 ```
 
-- **UI** отвечает только за отображение, ввод и диалоги. JavaFX и консоль используют
-  один и тот же слой контроллеров.
-- **AppContext** собирает конфигурацию, пул соединений, репозитории, сервисы и
-  контроллеры; его используют оба интерфейса.
+- **UI** отвечает только за отображение, ввод и диалоги. JavaFX, консоль и REST
+  используют один и тот же слой контроллеров.
+- **AppContext** собирает приложение для JavaFX и консоли.
+- **Spring `CoreConfiguration`** собирает те же сервисы и контроллеры как бины.
+  Предметные классы намеренно не помечены Spring-аннотациями: они остаются
+  обычными Java-классами и переиспользуются всеми интерфейсами.
+- **`DataSourceConnectionProvider`** — адаптер между Spring `DataSource` и
+  `ConnectionProvider`; он используется bootstrap схемы и импорта демо-данных.
 - **Controller** предоставляет сценарии приложения и не зависит от UI.
 - **Service** содержит валидацию, бизнес-правила и расчёты; не знает SQL.
-- **Repository** инкапсулирует SQL и маппинг ResultSet; интерфейсы позволяют
-  подменять реализацию в тестах.
+- **Repository** инкапсулирует доступ к данным; интерфейсы позволяют подменять
+  реализацию в тестах.
+- JavaFX и консоль подключают JDBC-репозитории через `AppContext`. REST-режим
+  создаёт `SessionFactory` в `CoreConfiguration` и использует Hibernate-репозитории
+  из `repository/hibernate/`, включая Hibernate-хранилище пользователей и refresh-сессий.
 - **Database** — PostgreSQL, ограничения целостности и индексы.
-- Все ожидаемые ошибки наследуются от `AppException`; JavaFX показывает их в диалоге,
-  консоль — сообщением. Непредвиденные ошибки логируются.
+- Все ожидаемые ошибки наследуются от `AppException`; REST-слой преобразует их
+  в `ProblemDetail`, JavaFX показывает диалог, консоль — сообщение.
+
+### Spring Boot: ключевые механизмы
+
+| Механизм | Где применяется |
+|---|---|
+| `@SpringBootApplication` | `OfficeSuppliesSpringApplication`, сканирование пакета `com.office.supplies` |
+| Java-based configuration | `CoreConfiguration` — `@Bean` для сервисов, репозиториев, контроллеров |
+| Внедрение зависимостей | конструкторное внедрение во всех REST-контроллерах и сервисах |
+| `@ConfigurationProperties` | `OfficeProperties` — типизированное свойство `app.export-dir` |
+| `@RestController` / `@RequestMapping` | пять REST-контроллеров в пакете `web` |
+| Bean Validation | `@Valid`, `@NotBlank`, `@Email`, `@Min`, `@Digits` в DTO |
+| `@RestControllerAdvice` | `GlobalExceptionHandler` — единый маппинг исключений в HTTP |
+| RFC 7807 | `ProblemDetail` с `type/title/status/detail/instance` |
+| Actuator | `/actuator/health`, `/actuator/info`, `/actuator/metrics` |
+| Springdoc | `/v3/api-docs`, `/swagger-ui.html` |
+| Тесты | `@WebMvcTest` + `MockitoBean`, `@SpringBootTest` + Testcontainers |
 
 ## Структура проекта
 
@@ -354,47 +599,50 @@ PostgreSQL
 ├── config.properties.example
 ├── pom.xml
 ├── docs/
+│   ├── api.http                     # примеры запросов КР №3
 │   └── er-diagram.md
 ├── src/main/java/com/office/supplies/
-│   ├── Main.java                    # режимы JavaFX / консоль / seed / help
-│   ├── AppContext.java              # сборка приложения
+│   ├── Main.java                    # режимы JavaFX / консоль / web / seed / help
+│   ├── AppContext.java              # сборка приложения для JavaFX и консоли
 │   ├── config/                      # загрузка конфигурации
-│   ├── controller/                  # сценарии для UI
+│   ├── controller/                  # сценарии для UI и API
 │   ├── db/                          # пул соединений, bootstrap схемы, SQL-скрипты
 │   ├── exception/                   # доменные исключения
 │   ├── model/                       # сущности, фильтры, DTO статистики
-│   ├── repository/                  # интерфейсы + JDBC-реализации
+│   ├── repository/                  # интерфейсы + JDBC- и Hibernate-реализации
+│   │   ├── jdbc/                    # текущая реализация, используемая приложением
+│   │   └── hibernate/               # альтернативная реализация
 │   ├── service/                     # бизнес-логика, экспорт, демо-данные
 │   ├── ui/
 │   │   ├── ConsoleApp.java          # консольный интерфейс
 │   │   ├── ConsoleIO.java
-│   │   └── javafx/
-│   │       ├── OfficeSuppliesApplication.java
-│   │       ├── MainView.java
-│   │       ├── RequestsView.java
-│   │       ├── EmployeesView.java
-│   │       ├── StatisticsView.java
-│   │       ├── RequestDialog.java
-│   │       ├── ItemDialog.java
-│   │       ├── EmployeeDialog.java
-│   │       ├── RequestHeaderDialog.java
-│   │       └── support/             # Formats, Alerts, UiComponents, CSS
-│   └── util/                        # валидаторы и разбор ввода
+│   │   └── javafx/                  # JavaFX-представления и диалоги
+│   ├── util/                        # валидаторы и разбор ввода
+│   └── web/                         # КР №3
+│       ├── OfficeSuppliesSpringApplication.java
+│       ├── *RestController.java
+│       ├── config/                  # CoreConfiguration, OfficeProperties, OpenAPI
+│       ├── db/                      # DataSourceConnectionProvider
+│       ├── dto/                     # входные и выходные DTO
+│       ├── error/                   # GlobalExceptionHandler
+│       └── mapper/                  # ApiMapper: домен ↔ DTO
 ├── src/main/resources/
-│   ├── application.properties
-│   ├── logback.xml
-│   ├── ui/
-│   │   └── app.css                  # оформление JavaFX
+│   ├── application.properties       # конфигурация Spring Boot
+│   ├── logback.xml                  # логирование JavaFX и консоли
+│   ├── logback-spring.xml           # логирование Spring Boot
+│   ├── static/index.html            # статический дашборд API
+│   ├── ui/app.css                   # оформление JavaFX
 │   └── db/
 │       ├── schema.sql
 │       └── seed.sql
 └── src/test/java/com/office/supplies/
     ├── db/                          # тесты SQL-парсера
-    ├── integration/                 # Testcontainers + PostgreSQL
+    ├── integration/                 # Testcontainers + PostgreSQL (JDBC и Hibernate)
     ├── model/                       # тесты статусов
     ├── service/                     # тесты бизнес-логики (Mockito)
     ├── ui/javafx/support/           # тесты форматирования
-    └── util/                        # тесты валидации и разбора чисел
+    ├── util/                        # тесты валидации и разбора чисел
+    └── web/                         # MVC slice-тесты и Spring Boot integration
 ```
 
 ## База данных и ER-диаграмма
@@ -460,8 +708,8 @@ erDiagram
 Скрипты применяются приложением из classpath:
 
 - `schema.sql` — при каждом запуске (безопасно благодаря `IF NOT EXISTS`);
-- `seed.sql` — по команде `--seed` или через меню «Сервис → Добавить демонстрационные
-  данные», только если таблица сотрудников пуста.
+- `seed.sql` — по команде `--seed`, через `POST /api/admin/seed` или через меню
+  «Сервис → Добавить демонстрационные данные», только если таблица сотрудников пуста.
 
 SQL-скрипты также можно применить вручную:
 
@@ -478,19 +726,29 @@ psql -h localhost -p 5433 -U office -d office_supplies \
 mvn clean verify
 ```
 
-- **40 тестов**, 0 ошибок. Модульные тесты покрывают статусы, валидаторы, сервисы,
-  SQL-парсер, разбор чисел и форматирование дат/денег.
-- Интеграционные тесты `PostgresIntegrationTest` используют Testcontainers и реальный
-  PostgreSQL: проверяют идемпотентность схемы, полный жизненный цикл заявки, фильтрацию,
-  статистику, Excel-экспорт и демо-данные.
+- **66 тестов**, 0 ошибок:
+  - модульные тесты статусов, валидаторов, сервисов, SQL-парсера, разбора чисел
+    и форматирования дат/денег;
+  - `EmployeeRestControllerTest` и `RequestRestControllerTest` — MVC slice-тесты
+    на `@WebMvcTest` с `MockitoBean`: HTTP-контракт, коды ответов, JSON, ошибки;
+  - `SpringApiIntegrationTest` — полный Spring Boot-контекст и реальный PostgreSQL
+    в Testcontainers: Hibernate CRUD/auth, статистика, Excel, OpenAPI и демо-данные;
+  - `PostgresIntegrationTest` — JDBC-слой и схема БД через Testcontainers.
 - Если Docker недоступен, интеграционные тесты пропускаются
   (`@Testcontainers(disabledWithoutDocker = true)`), модульные тесты выполняются всегда.
+- Spring Boot-тесты используют `@DynamicPropertySource` для подстановки параметров
+  контейнера и `MockMvc` для проверки HTTP без запуска реального сервера.
 
 Сборка исполняемого JAR:
 
 ```bash
 mvn clean package
 ```
+
+`spring-boot-maven-plugin` собирает единый JAR с nested jars. Это важно: при слиянии
+`META-INF/spring.factories` обычным shade-плагином дублирующиеся ключи теряются,
+и Spring Boot перестаёт читать `application.properties`. Nested-jar-подход сохраняет
+все метаданные Spring корректно.
 
 ## Проверенные сценарии
 
@@ -505,26 +763,31 @@ mvn clean package
 7. Поиск по названию позиции возвращает корректный набор заявок.
 8. Статистика по статусам и общая сводка совпадают с таблицей заявок.
 9. Excel-файл создаётся и содержит листы «Заявки» и «Позиции», итоговые строки и форматирование.
-10. JavaFX-приложение запускается из shaded JAR и через `mvn javafx:run`, применяет CSS,
+10. JavaFX-приложение запускается из единого JAR и через `mvn javafx:run`, применяет CSS,
     открывает главное окно и загружает все три вкладки.
 11. Фильтры JavaFX передают параметры в существующие контроллеры; диалоги создания/редактирования
     используют те же сервисы, что и консоль, поэтому бизнес-правила не дублируются.
-12. `mvn clean verify` — 40 тестов, 0 ошибок; интеграционные тесты прошли на реальном PostgreSQL.
+12. REST API запускается через `--web` и `mvn spring-boot:run`; `/actuator/health` возвращает `UP`,
+    `/v3/api-docs` и `/swagger-ui.html` доступны, веб-интерфейс открывается.
+13. Через API проверены создание/чтение/обновление/удаление, смена статуса, добавление позиции,
+    запрет редактирования согласованной заявки, ошибки 400/404/422 и Excel-выгрузка.
+14. `mvn clean verify` — 66 тестов, 0 ошибок; интеграционные тесты прошли на реальном PostgreSQL.
 
 ## Ограничения
 
 - JavaFX-интерфейс реализован программно на Java API с CSS; FXML/Scene Builder не
   используются (это осознанный выбор для удобной параметризации таблиц и диалогов).
-- При запуске shaded JAR JavaFX загружается из classpath и JDK выводит информационное
-  предупреждение; для чистого запуска используйте `mvn javafx:run`.
-- Однопользовательское приложение без авторизации и ролей (запланировано в КР №3).
-- Нет пагинации — список заявок выводится целиком с фильтрацией (пагинация запланирована
-  в КР №3).
-- Нет заметок, аудита, архивирования и массовых операций (КР №3).
+- При запуске JavaFX из JAR JDK выводит информационное предупреждение
+  `Unsupported JavaFX configuration: classes were loaded from unnamed module`;
+  для чистого запуска используйте `mvn javafx:run`.
+- Endpoint `POST /api/admin/seed` доступен только роли `ADMIN`; для production
+  следует отключить его профилем или удалить.
+- Нет пагинации — списки возвращаются целиком с фильтрацией; для больших объёмов
+  потребуется `limit/offset` или keyset-пагинация.
+- Нет заметок, аудита, архивирования и массовых операций.
 - Сотрудника заявки нельзя заменить после создания; можно изменить дату, комментарий и
   позиции только в статусе «Новая».
 - Статистика включает все статусы; для выборки по статусу используйте фильтр заявок.
 - Excel-экспорт рассчитан на локальный объём данных; для больших выгрузок потребуется
   потоковая генерация и пагинация.
-- Flyway не используется: схема создаётся идемпотентным `schema.sql` (Flyway запланирован
-  в КР №3).
+- Flyway не используется: схема создаётся идемпотентным `schema.sql`.

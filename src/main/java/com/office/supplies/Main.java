@@ -5,6 +5,7 @@ import com.office.supplies.exception.ConfigurationException;
 import com.office.supplies.ui.ConsoleApp;
 import com.office.supplies.ui.ConsoleIO;
 import com.office.supplies.ui.javafx.OfficeSuppliesApplication;
+import com.office.supplies.web.OfficeSuppliesSpringApplication;
 
 import java.util.Arrays;
 import java.util.List;
@@ -24,6 +25,17 @@ public final class Main {
         boolean seedOnly = arguments.contains("--seed");
         boolean console = arguments.contains("--console");
         boolean gui = arguments.contains("--gui");
+        boolean web = arguments.contains("--web");
+        if (web) {
+            if (console || gui || seedOnly) {
+                System.err.println("Режим --web нельзя сочетать с --console, --gui или --seed.");
+                System.exit(2);
+                return;
+            }
+            // Spring Boot получает остальные аргументы (например, --server.port=9090).
+            OfficeSuppliesSpringApplication.main(args);
+            return;
+        }
         List<String> unknown = arguments.stream()
                 .filter(argument -> !argument.equals("--seed")
                         && !argument.equals("--console")
@@ -102,10 +114,13 @@ public final class Main {
                 Использование:
                   java -jar office-supplies-management.jar             запустить JavaFX-интерфейс
                   java -jar office-supplies-management.jar --console   запустить консольный интерфейс
+                  java -jar office-supplies-management.jar --web       запустить Spring Boot REST API
                   java -jar office-supplies-management.jar --seed      добавить демонстрационные данные
                   java -jar office-supplies-management.jar --help      показать эту справку
 
-                Режимы --gui и --console взаимоисключающие; без аргументов открывается JavaFX.
+                Режимы --gui, --console и --web взаимоисключающие; без аргументов открывается JavaFX.
+                В режиме --web дополнительные аргументы передаются Spring Boot, например:
+                  java -jar office-supplies-management.jar --web --server.port=9090
 
                 Конфигурация:
                   config.properties в рабочем каталоге или путь из -Dapp.config / APP_CONFIG.

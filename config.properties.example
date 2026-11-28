@@ -5,3 +5,13 @@ db.user=office
 db.password=office
 db.poolSize=5
 app.exportDir=exports
+
+# REST API authentication (required before starting the Spring app).
+# Generate a unique signing key, e.g. `openssl rand -base64 32`.
+# Keep the value private; do not commit real secrets.
+app.jwtSecret=
+
+# Optional bootstrap administrator. Set BOTH values to create the account at startup.
+# Its initial password must satisfy the password policy and must be changed after login.
+app.bootstrapAdminUsername=
+app.bootstrapAdminPassword=

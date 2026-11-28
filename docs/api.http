@@ -1,0 +1,227 @@
+### Office Supplies Management — примеры HTTP-запросов (КР №3)
+### Запуск: java -jar target/office-supplies-management.jar --web
+### или:   mvn spring-boot:run
+### Базовый адрес при необходимости измените под свой порт.
+
+@base = http://localhost:8080
+### Obtain access token with login and include `Authorization: Bearer <accessToken>`
+### on every /api request except login, refresh, and logout below.
+
+### Login (copy accessToken for API calls; keep refreshToken private)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "your-account",
+  "password": "your-password"
+}
+
+### Refresh access token (rotates the supplied refresh token)
+POST {{base}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "paste-refresh-token"
+}
+
+### Current account (requires Bearer access token)
+GET {{base}}/api/auth/me
+Authorization: Bearer paste-access-token
+
+### Change password (required immediately after account creation)
+POST {{base}}/api/auth/change-password
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "currentPassword": "current-password",
+  "newPassword": "New-Strong-Password9!"
+}
+
+### Logout and revoke refresh session
+POST {{base}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "paste-refresh-token"
+}
+
+### Проверка состояния приложения
+GET {{base}}/actuator/health
+
+### OpenAPI-спецификация
+GET {{base}}/v3/api-docs
+
+### Список сотрудников (все)
+GET {{base}}/api/employees
+
+### Список только активных сотрудников с сортировкой по ФИО
+GET {{base}}/api/employees?active=true&sortBy=FULL_NAME&direction=ASC
+
+### Поиск сотрудников по строке
+GET {{base}}/api/employees?query=Иванов
+
+### Сотрудник по ID
+GET {{base}}/api/employees/1
+
+### Создание сотрудника
+POST {{base}}/api/employees
+Content-Type: application/json
+
+{
+  "fullName": "Петров Пётр Петрович",
+  "email": "p.petrov@example.ru",
+  "department": "Отдел продаж",
+  "position": "Менеджер по продажам"
+}
+
+### Редактирование сотрудника
+PUT {{base}}/api/employees/1
+Content-Type: application/json
+
+{
+  "fullName": "Иванова Анна Сергеевна",
+  "email": "a.ivanova@office.ru",
+  "department": "Административный отдел",
+  "position": "Старший офис-менеджер"
+}
+
+### Активация/деактивация сотрудника
+PATCH {{base}}/api/employees/1/active
+Content-Type: application/json
+
+{
+  "active": false
+}
+
+### Удаление сотрудника (только без заявок)
+DELETE {{base}}/api/employees/1
+
+### Список заявок
+GET {{base}}/api/requests
+
+### Заявки со статусом NEW, сначала новые по дате
+GET {{base}}/api/requests?status=NEW&sortBy=DATE&direction=DESC
+
+### Заявки за период и по сумме
+GET {{base}}/api/requests?dateFrom=2026-01-01&dateTo=2026-12-31&minTotal=1000&maxTotal=50000
+
+### Поиск заявок по сотруднику, email, комментарию, позиции или категории
+GET {{base}}/api/requests?query=бумага
+
+### Заявка по ID (с позициями и допустимыми переходами)
+GET {{base}}/api/requests/1
+
+### Создание заявки с позициями
+POST {{base}}/api/requests
+Content-Type: application/json
+
+{
+  "employeeId": 1,
+  "requestDate": "2026-11-14",
+  "comment": "Плановый заказ канцтоваров",
+  "items": [
+    {
+      "name": "Бумага А4",
+      "category": "Бумага",
+      "quantity": 10,
+      "unit": "пачка",
+      "unitPrice": 349.90
+    },
+    {
+      "name": "Ручка синяя",
+      "category": "Канцелярия",
+      "quantity": 20,
+      "unit": "шт.",
+      "unitPrice": 89.50
+    }
+  ]
+}
+
+### Изменение даты и комментария (только статус NEW)
+PUT {{base}}/api/requests/1
+Content-Type: application/json
+
+{
+  "requestDate": "2026-11-15",
+  "comment": "Дата уточнена"
+}
+
+### Смена статуса (допустимый переход)
+PATCH {{base}}/api/requests/1/status
+Content-Type: application/json
+
+{
+  "status": "APPROVED"
+}
+
+### Добавление позиции (только статус NEW)
+POST {{base}}/api/requests/1/items
+Content-Type: application/json
+
+{
+  "name": "Степлер",
+  "category": "Канцелярия",
+  "quantity": 1,
+  "unit": "шт.",
+  "unitPrice": 540.00
+}
+
+### Редактирование позиции (только статус NEW)
+PUT {{base}}/api/requests/1/items/1
+Content-Type: application/json
+
+{
+  "name": "Бумага А4, улучшенная",
+  "category": "Бумага",
+  "quantity": 12,
+  "unit": "пачка",
+  "unitPrice": 359.90
+}
+
+### Удаление позиции (нельзя удалить последнюю)
+DELETE {{base}}/api/requests/1/items/1
+
+### Удаление заявки (NEW / REJECTED / CANCELLED)
+DELETE {{base}}/api/requests/1
+
+### Общая статистика
+GET {{base}}/api/statistics/overall
+
+### Статистика по статусам
+GET {{base}}/api/statistics/statuses
+
+### Топ-10 категорий
+GET {{base}}/api/statistics/categories?limit=10
+
+### Топ-10 сотрудников
+GET {{base}}/api/statistics/employees?limit=10
+
+### Статистика по месяцам
+GET {{base}}/api/statistics/monthly?months=12
+
+### Excel-выгрузка всех заявок
+GET {{base}}/api/export/requests.xlsx
+
+### Excel-выгрузка только согласованных заявок
+GET {{base}}/api/export/requests.xlsx?status=APPROVED
+
+### Добавление демонстрационных данных (только в пустую базу)
+POST {{base}}/api/admin/seed
+
+### Пример ошибки валидации (400)
+POST {{base}}/api/employees
+Content-Type: application/json
+
+{
+  "fullName": "",
+  "email": "not-an-email",
+  "department": "",
+  "position": ""
+}
+
+### Пример нарушения бизнес-правила (422): удаление сотрудника с заявками
+DELETE {{base}}/api/employees/1
+
+### Пример отсутствующего объекта (404)
+GET {{base}}/api/requests/999999

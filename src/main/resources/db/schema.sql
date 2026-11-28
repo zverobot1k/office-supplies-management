@@ -57,3 +57,32 @@ CREATE INDEX IF NOT EXISTS idx_supply_items_category ON supply_items (category);
 -- Названия позиций внутри одной заявки не должны повторяться (без учёта регистра).
 CREATE UNIQUE INDEX IF NOT EXISTS ux_supply_items_request_name
     ON supply_items (request_id, lower(name));
+
+CREATE TABLE IF NOT EXISTS app_users (
+    id                  BIGSERIAL PRIMARY KEY,
+    username            VARCHAR(80) NOT NULL,
+    password_hash       VARCHAR(100) NOT NULL,
+    role                VARCHAR(20) NOT NULL,
+    must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+    failed_login_count  INTEGER NOT NULL DEFAULT 0,
+    failed_login_since  TIMESTAMPTZ,
+    locked_until        TIMESTAMPTZ,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT app_users_username_not_blank CHECK (btrim(username) <> ''),
+    CONSTRAINT app_users_role_check CHECK (role IN ('VIEWER', 'EDITOR', 'ADMIN')),
+    CONSTRAINT app_users_failed_count_check CHECK (failed_login_count >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_app_users_username_ci ON app_users (lower(username));
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    token_hash  CHAR(64) NOT NULL UNIQUE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at  TIMESTAMPTZ NOT NULL,
+    revoked_at  TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions (user_id);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions (expires_at);
