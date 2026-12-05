@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Реализация ExportService: получает данные через репозиторий и формирует файл для ExportController/REST-ответа. */
+
 import com.office.supplies.exception.BusinessException;
 import com.office.supplies.exception.ExportException;
 import com.office.supplies.model.RequestFilter;

@@ -1,5 +1,7 @@
 package com.office.supplies.web.security;
 
+/* REST flow: Настраивает Security до REST-контроллеров: публичные и защищённые маршруты, роли и подключение JWT-фильтра. */
+
 import com.office.supplies.web.auth.AuthProperties;
 import com.office.supplies.web.auth.JwtService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

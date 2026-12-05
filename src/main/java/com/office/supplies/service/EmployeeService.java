@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Бизнес-слой сотрудников: после EmployeeController нормализует и проверяет данные, применяет правила и вызывает EmployeeRepository. */
+
 import com.office.supplies.exception.BusinessException;
 import com.office.supplies.exception.EntityNotFoundException;
 import com.office.supplies.model.Employee;

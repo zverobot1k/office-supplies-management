@@ -1,5 +1,7 @@
 package com.office.supplies.web.mapper;
 
+/* REST flow: Маппер REST-границы: входные DTO превращает во внутренние input-модели перед контроллерами приложения, а доменные модели — в response DTO после сервисов. */
+
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.EmployeeInput;
 import com.office.supplies.model.RequestInput;

@@ -1,5 +1,7 @@
 package com.office.supplies.repository;
 
+/* REST flow: Контракт чтения агрегированной статистики; REST-конфигурация связывает его с HibernateStatisticsRepository. */
+
 import com.office.supplies.model.stats.CategoryStat;
 import com.office.supplies.model.stats.EmployeeStat;
 import com.office.supplies.model.stats.MonthlyStat;

@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: HTTP-граница статистики: принимает запросы /api/statistics, вызывает StatisticsController и возвращает DTO-ответы через ApiMapper. */
+
 import com.office.supplies.controller.StatisticsController;
 import com.office.supplies.web.dto.CategoryStatResponse;
 import com.office.supplies.web.dto.EmployeeStatResponse;

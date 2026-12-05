@@ -1,5 +1,7 @@
 package com.office.supplies.controller;
 
+/* REST flow: Общий фасад экспорта: принимает параметры от REST/другого UI и передаёт ExportService. */
+
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.service.ExportService;
 

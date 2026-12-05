@@ -1,5 +1,7 @@
 package com.office.supplies.model;
 
+/* REST flow: Внутренний фильтр заявок: REST-контроллер собирает его из query-параметров и передаёт через RequestController в сервис/репозиторий. */
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 

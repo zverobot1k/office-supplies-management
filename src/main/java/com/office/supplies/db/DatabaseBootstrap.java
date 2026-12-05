@@ -1,5 +1,7 @@
 package com.office.supplies.db;
 
+/* REST flow: CoreConfiguration запускает bootstrap схемы до создания SessionFactory и при старте API. */
+
 import com.office.supplies.exception.DataAccessException;
 
 import java.sql.Connection;

@@ -1,5 +1,7 @@
 package com.office.supplies.web.config;
 
+/* REST flow: Собирает REST-зависимости: SessionFactory и Hibernate-репозитории связывает с общими сервисами и контроллерами; это определяет реализации для REST. */
+
 import com.office.supplies.controller.EmployeeController;
 import com.office.supplies.controller.ExportController;
 import com.office.supplies.controller.RequestController;

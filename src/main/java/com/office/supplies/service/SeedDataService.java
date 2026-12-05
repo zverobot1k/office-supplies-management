@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Сервис демонстрационных данных: выполняет seed-сценарий по запросу SeedController, используя bootstrap и репозитории. */
+
 import com.office.supplies.db.ConnectionProvider;
 import com.office.supplies.db.DatabaseBootstrap;
 import com.office.supplies.exception.BusinessException;

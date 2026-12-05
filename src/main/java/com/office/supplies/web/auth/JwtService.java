@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Создаёт и проверяет JWT для AuthService и JwtAuthenticationFilter; связывает login-ответ и Security-проверку запросов. */
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

@@ -1,5 +1,7 @@
 package com.office.supplies;
 
+/* REST flow: режим --web передаёт запуск в OfficeSuppliesSpringApplication; тот поднимает Spring, Security и MVC. Другие флаги запускают консоль/JavaFX. */
+
 import com.office.supplies.exception.AppException;
 import com.office.supplies.exception.ConfigurationException;
 import com.office.supplies.ui.ConsoleApp;

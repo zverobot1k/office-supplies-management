@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Бизнес-слой заявок: после RequestController проверяет сотрудника, позиции и правила статусов, затем вызывает SupplyRequestRepository. */
+
 import com.office.supplies.exception.BusinessException;
 import com.office.supplies.exception.EntityNotFoundException;
 import com.office.supplies.exception.ValidationException;

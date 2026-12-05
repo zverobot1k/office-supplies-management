@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Проверяет правила пароля внутри AuthService до сохранения нового пароля в репозитории. */
+
 import java.nio.charset.StandardCharsets;
 
 public final class PasswordPolicy {

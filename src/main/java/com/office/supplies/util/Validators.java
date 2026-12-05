@@ -1,5 +1,7 @@
 package com.office.supplies.util;
 
+/* REST flow: Общие проверки и нормализация бизнес-данных: сервисы вызывают их после Bean Validation, чтобы те же правила действовали не только для REST. */
+
 import com.office.supplies.exception.ValidationException;
 
 import java.math.BigDecimal;

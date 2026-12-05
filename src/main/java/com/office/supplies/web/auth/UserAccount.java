@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Внутренняя модель аккаунта между AuthService и AuthAccountRepository; AuthController формирует из неё публичный UserResponse. */
+
 import java.time.Instant;
 
 public record UserAccount(

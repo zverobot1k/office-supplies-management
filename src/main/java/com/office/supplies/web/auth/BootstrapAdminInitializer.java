@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: При старте API создаёт начальный admin при заданных настройках; выполняется до обработки запросов. */
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;

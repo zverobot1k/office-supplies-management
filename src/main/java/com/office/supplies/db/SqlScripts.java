@@ -1,5 +1,7 @@
 package com.office.supplies.db;
 
+/* REST flow: читает и разбивает SQL bootstrap-скрипт, который DatabaseBootstrap выполняет до старта API. */
+
 import com.office.supplies.exception.ConfigurationException;
 
 import java.io.IOException;

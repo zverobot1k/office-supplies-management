@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: HTTP-граница заявок: принимает /api/requests и DTO; после Security/Jackson/валидации передаёт сценарии RequestController, ответы оформляет через ApiMapper. */
+
 import com.office.supplies.controller.RequestController;
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.model.RequestSortField;

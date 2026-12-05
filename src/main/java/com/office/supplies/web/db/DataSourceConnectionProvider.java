@@ -1,5 +1,7 @@
 package com.office.supplies.web.db;
 
+/* REST flow: Адаптер Spring DataSource к общему ConnectionProvider; используется bootstrap/seed-кодом, не является Hibernate-репозиторием REST. */
+
 import com.office.supplies.db.ConnectionProvider;
 
 import javax.sql.DataSource;

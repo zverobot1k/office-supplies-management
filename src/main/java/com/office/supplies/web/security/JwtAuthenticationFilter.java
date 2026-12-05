@@ -1,5 +1,7 @@
 package com.office.supplies.web.security;
 
+/* REST flow: Фильтр перед MVC-контроллерами: читает Bearer JWT, проверяет его и помещает пользователя/роль в SecurityContext. */
+
 import com.office.supplies.web.auth.AuthPrincipal;
 import com.office.supplies.web.auth.JwtService;
 import jakarta.servlet.FilterChain;

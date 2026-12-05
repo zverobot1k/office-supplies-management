@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: HTTP-граница сотрудников: принимает маршруты /api/employees, DTO и параметры; после Security/Jackson/Bean Validation вызывает общий EmployeeController, а результат переводит в response DTO. */
+
 import com.office.supplies.controller.EmployeeController;
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.EmployeeFilter;

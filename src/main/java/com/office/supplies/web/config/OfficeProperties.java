@@ -1,5 +1,7 @@
 package com.office.supplies.web.config;
 
+/* REST flow: Настройки приложения, которые Spring внедряет в конфигурацию и сервисы до обработки REST-запросов. */
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.nio.file.Path;

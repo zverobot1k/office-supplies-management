@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: Старт Spring Boot: поднимает Spring MVC и сканирует REST-контроллеры и конфигурацию. Перед запросами; далее запрос проходит через Security и MVC. */
+
 import com.office.supplies.web.config.OfficeProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

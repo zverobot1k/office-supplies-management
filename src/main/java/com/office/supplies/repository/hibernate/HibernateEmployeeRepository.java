@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate;
 
+/* REST flow: Реализация EmployeeRepository для REST: получает доменные модели от сервиса, мапит в Employee Entity для БД и возвращает доменную модель через HibernateModelMapper. */
+
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.EmployeeFilter;
 import com.office.supplies.model.EmployeeSortField;

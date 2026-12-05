@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: HTTP-граница входа и управления аккаунтом: принимает auth DTO, вызывает AuthService и отдаёт токены/ответы; JWT-фильтр защищает остальные маршруты. */
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

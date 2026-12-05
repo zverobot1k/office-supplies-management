@@ -1,5 +1,7 @@
 package com.office.supplies.controller;
 
+/* REST flow: Общий фасад загрузки демонстрационных данных: REST-админ endpoint передаёт ему вызов SeedDataService. */
+
 import com.office.supplies.service.SeedDataService;
 
 /**

@@ -1,5 +1,7 @@
 package com.office.supplies.model;
 
+/* REST flow: Доменная модель заявки: RequestService и репозиторий обмениваются ею; HibernateModelMapper создаёт её из Entity, ApiMapper — response DTO. */
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;

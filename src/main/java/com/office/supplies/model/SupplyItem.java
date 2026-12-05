@@ -1,5 +1,7 @@
 package com.office.supplies.model;
 
+/* REST flow: Доменная модель позиции заявки: RequestService и репозитории используют её; между ней и Hibernate Entity работает Hibernate-репозиторий. */
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;

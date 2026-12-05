@@ -1,5 +1,7 @@
 package com.office.supplies.web.error;
 
+/* REST flow: Общий выход ошибок REST: переводит исключения разных слоёв в HTTP Problem Details. */
+
 import com.office.supplies.exception.BusinessException;
 import com.office.supplies.exception.DataAccessException;
 import com.office.supplies.exception.EntityNotFoundException;

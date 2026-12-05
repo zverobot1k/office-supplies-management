@@ -1,5 +1,7 @@
 package com.office.supplies.repository;
 
+/* REST flow: Контракт хранилища сотрудников между сервисом и БД; REST-конфигурация подставляет HibernateEmployeeRepository, JDBC-вариант используется другими режимами. */
+
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.EmployeeFilter;
 

@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate.entity;
 
+/* REST flow: JPA Entity для таблицы supply_requests: Hibernate-репозиторий создаёт/читает этот объект, а Hibernate сопоставляет его поля со столбцами БД. */
+
 import com.office.supplies.model.RequestStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;

@@ -1,5 +1,7 @@
 package com.office.supplies.controller;
 
+/* REST flow: Общий фасад сценариев сотрудников для REST, консоли и JavaFX: принимает внутренние модели от REST-контроллера и делегирует EmployeeService. */
+
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.EmployeeFilter;
 import com.office.supplies.model.EmployeeInput;

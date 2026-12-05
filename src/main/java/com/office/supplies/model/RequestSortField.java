@@ -1,5 +1,7 @@
 package com.office.supplies.model;
 
+/* REST flow: Допустимое поле сортировки заявок: Spring преобразует query-параметр, далее REST-контроллер включает его в RequestFilter. */
+
 public enum RequestSortField {
     DATE("По дате заявки"),
     STATUS("По статусу"),

@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: HTTP-граница экспорта: принимает параметры /api/export, вызывает ExportController и возвращает подготовленный файл клиенту. */
+
 import com.office.supplies.controller.ExportController;
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.model.RequestSortField;

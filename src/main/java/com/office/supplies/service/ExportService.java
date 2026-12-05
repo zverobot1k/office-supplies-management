@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Контракт формирования экспорта между ExportController и конкретным сервисом формирования файла. */
+
 import com.office.supplies.model.RequestFilter;
 
 import java.nio.file.Path;

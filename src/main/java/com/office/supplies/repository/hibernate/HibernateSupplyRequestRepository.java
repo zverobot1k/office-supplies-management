@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate;
 
+/* REST flow: Реализация SupplyRequestRepository для REST: переводит заявки/позиции между доменными моделями и Hibernate Entity, выполняет запросы БД. */
+
 import com.office.supplies.exception.DataAccessException;
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.model.RequestSortField;

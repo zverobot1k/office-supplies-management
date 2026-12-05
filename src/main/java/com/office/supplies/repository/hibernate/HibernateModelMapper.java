@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate;
 
+/* REST flow: Маппер границы БД: преобразует Hibernate Entity в обычные доменные модели перед возвратом из репозитория в сервис. */
+
 import com.office.supplies.model.Employee;
 import com.office.supplies.model.SupplyItem;
 import com.office.supplies.model.SupplyRequest;

@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate;
 
+/* REST flow: Реализация StatisticsRepository для REST: читает агрегаты БД и возвращает модели статистики сервису. */
+
 import com.office.supplies.model.RequestStatus;
 import com.office.supplies.model.stats.CategoryStat;
 import com.office.supplies.model.stats.EmployeeStat;

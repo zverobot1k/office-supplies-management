@@ -1,5 +1,7 @@
 package com.office.supplies.web.config;
 
+/* REST flow: Описывает OpenAPI и Bearer JWT для Swagger UI; влияет на документацию/Authorize, не обрабатывает сами API-запросы. */
+
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Contact;

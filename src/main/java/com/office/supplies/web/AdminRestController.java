@@ -1,5 +1,7 @@
 package com.office.supplies.web;
 
+/* REST flow: HTTP-граница административных операций: проверка доступа выполняется Security до контроллера; дальше запрос передаётся SeedController. */
+
 import com.office.supplies.controller.SeedController;
 import com.office.supplies.web.dto.SeedResponse;
 import com.office.supplies.web.mapper.ApiMapper;

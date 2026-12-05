@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Сценарии аутентификации: AuthController передаёт сюда login/refresh/password операции; сервис проверяет учётные данные и управляет токенами/сессиями. */
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;

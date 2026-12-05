@@ -1,5 +1,7 @@
 package com.office.supplies.controller;
 
+/* REST flow: Общий фасад сценариев заявок для REST и других UI: принимает внутренние модели и делегирует RequestService. */
+
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.model.RequestInput;
 import com.office.supplies.model.RequestStatus;

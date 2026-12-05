@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Hibernate-доступ к учётным записям и refresh-сессиям; вызывается AuthService и хранит auth-данные отдельно от employee/request моделей. */
+
 import com.office.supplies.exception.DataAccessException;
 import com.office.supplies.repository.hibernate.HibernateRepositorySupport;
 import com.office.supplies.repository.hibernate.entity.HibernateAppUserEntity;

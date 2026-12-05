@@ -1,5 +1,7 @@
 package com.office.supplies.web.auth;
 
+/* REST flow: Параметры JWT/аутентификации, которые Spring внедряет в связанные компоненты до старта API. */
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;

@@ -1,5 +1,7 @@
 package com.office.supplies.repository;
 
+/* REST flow: Контракт хранилища заявок/позиций между сервисом и БД; REST-конфигурация подставляет Hibernate-реализацию. */
+
 import com.office.supplies.model.RequestFilter;
 import com.office.supplies.model.RequestStatus;
 import com.office.supplies.model.RequestSummary;

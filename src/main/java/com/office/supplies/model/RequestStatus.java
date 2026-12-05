@@ -1,5 +1,7 @@
 package com.office.supplies.model;
 
+/* REST flow: Общее доменное состояние заявки и правила переходов: сервис проверяет переходы, Hibernate хранит enum, ApiMapper выводит их в REST-ответ. */
+
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.StringJoiner;

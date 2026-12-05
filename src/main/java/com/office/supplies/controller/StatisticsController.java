@@ -1,5 +1,7 @@
 package com.office.supplies.controller;
 
+/* REST flow: Общий фасад запросов статистики: REST-контроллер передаёт ему параметры, он делегирует StatisticsService. */
+
 import com.office.supplies.model.stats.CategoryStat;
 import com.office.supplies.model.stats.EmployeeStat;
 import com.office.supplies.model.stats.MonthlyStat;

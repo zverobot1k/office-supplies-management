@@ -1,5 +1,7 @@
 package com.office.supplies.repository.hibernate;
 
+/* REST flow: Общая инфраструктура Hibernate-репозиториев: открывает Session, для write управляет транзакцией/rollback и оборачивает ошибки. */
+
 import com.office.supplies.exception.DataAccessException;
 import org.hibernate.HibernateException;
 import org.hibernate.Session;

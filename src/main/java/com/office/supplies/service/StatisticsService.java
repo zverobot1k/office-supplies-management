@@ -1,5 +1,7 @@
 package com.office.supplies.service;
 
+/* REST flow: Сервис статистики: получает агрегаты через StatisticsRepository и формирует результаты для контроллера. */
+
 import com.office.supplies.exception.ValidationException;
 import com.office.supplies.model.RequestStatus;
 import com.office.supplies.model.stats.CategoryStat;
