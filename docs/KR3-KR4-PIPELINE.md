@@ -373,56 +373,6 @@ VALUES (?, ?, ?, ?, ?, ?);
 > **разные HTTP-запросы**, а не одна серверная транзакция. Если заявка уже
 > создана, а добавление тега не удалось, заявка останется в БД без этого тега.
 
-### 3.3. Последовательность POST (Mermaid)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant UI as RequestFormActivity
-    participant Net as Retrofit/OkHttp + ApiRunner
-    participant Sec as Spring Security Filters
-    participant Ctl as RequestRestController
-    participant Map as ApiMapper
-    participant Svc as RequestService
-    participant Repo as HibernateSupplyRequestRepository
-    participant DB as PostgreSQL
-    participant Audit as AuditTrailFilter / AuditService
-
-    UI->>UI: клиентская валидация формы
-    UI->>Net: ApiRunner.task → api.createRequest(dto)
-    Net->>Net: AuthInterceptor: Bearer + X-Correlation-Id
-    Net->>Sec: POST /api/requests + JSON
-    Sec->>Sec: JwtAuthenticationFilter: проверить JWT, роль EDITOR/ADMIN
-    Sec->>Ctl: пропустить запрос (AuditTrailFilter обернул chain)
-    Ctl->>Ctl: Jackson → RequestCreateRequest, @Valid Bean Validation
-    alt Ошибка валидации DTO
-        Ctl-->>Net: 400 ProblemDetail (errors)
-    else DTO корректна
-        Ctl->>Map: toInput(request)
-        Map-->>Ctl: RequestInput
-        Ctl->>Svc: create(RequestInput)
-        Svc->>Repo: employeeRepository.findById(employeeId)
-        Repo->>DB: SELECT employee
-        DB-->>Repo: employee / empty
-        alt сотрудник не найден / неактивен / дубль позиции
-            Svc-->>Ctl: EntityNotFoundException / BusinessException
-            Ctl-->>Net: 404 / 422 ProblemDetail
-        else бизнес-проверки пройдены
-            Svc->>Svc: дата по умолчанию, проверка позиций, NEW
-            Svc->>Repo: create(SupplyRequest)
-            Repo->>DB: BEGIN; INSERT supply_requests; INSERT supply_items; COMMIT
-            DB-->>Repo: id, created_at, updated_at
-            Repo-->>Svc: SupplyRequest (id присвоен)
-            Svc-->>Ctl: SupplyRequest
-            Ctl->>Map: toResponse(created)
-            Map-->>Ctl: RequestResponse
-            Ctl-->>Net: 201 Created + Location + JSON
-        end
-    end
-    Sec->>Audit: finally: status < 400 → INSERT audit_events
-    Net-->>UI: Handler(main): onSuccess(RequestResponse)
-    UI->>UI: (опционально) POST /tags, PATCH /status
-```
 
 ### 3.4. Ошибки POST
 
