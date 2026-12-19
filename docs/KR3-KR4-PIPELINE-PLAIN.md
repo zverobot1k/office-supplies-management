@@ -69,9 +69,9 @@ Security: приложение stateless, CSRF/form-login/httpBasic отключ
 после чего `AuthAccountRepository` через Hibernate читает `app_users` и
 сохраняет refresh-сессию в `auth_sessions` (в БД лежит только SHA-256-хэш
 refresh-токена). Файлы:
-`web/auth/AuthController.java`, `web/auth/AuthService.java`,
-`web/auth/AuthAccountRepository.java`,
-`web/auth/UserAccount.java`, `web/auth/AccountRole.java`.
+`src/main/java/com/office/supplies/web/auth/AuthController.java`, `src/main/java/com/office/supplies/web/auth/AuthService.java`,
+`src/main/java/com/office/supplies/web/auth/AuthAccountRepository.java`,
+`src/main/java/com/office/supplies/web/auth/UserAccount.java`, `src/main/java/com/office/supplies/web/auth/AccountRole.java`.
 
 ## 2. JSON превращается во входные DTO
 
@@ -324,7 +324,7 @@ HTTP JSON
 # Часть 2. КР №4 — мобильный backend и Android-клиент
 
 КР №4 расширяет то же приложение: добавляет мобильные endpoints в пакет
-`web/mobile`, расширяет схему БД, роли/аудит и нативный Android-клиент.
+`src/main/java/com/office/supplies/web/mobile`, расширяет схему БД, роли/аудит и нативный Android-клиент.
 Основные отличия по данным:
 
 - ядро заявок, сотрудников и пользователей по-прежнему работает через
@@ -383,7 +383,7 @@ refresh не удался — очищает сессию. Файл:
 сессии и переход на смену пароля, если `mustChangePassword`. **`BaseActivity`**
 проверяет сессию и роль. Файлы:
 `android-client/app/src/main/java/com/office/supplies/android/ui/LoginActivity.java`,
-`.../ui/BaseActivity.java`.
+`android-client/app/src/main/java/com/office/supplies/android/ui/BaseActivity.java`.
 
 Основные экраны, которые используют мобильные endpoints:
 
@@ -421,10 +421,10 @@ refresh не удался — очищает сессию. Файл:
 учитывает `enabled`, блокировку после неудачных попыток, BCrypt, ротацию
 refresh-сессий, смену пароля. **`AuthAccountRepository.java`** читает
 `app_users` и `auth_sessions` через Hibernate. Файлы:
-`web/auth/AuthController.java`, `web/auth/AuthService.java`,
-`web/auth/AuthAccountRepository.java`,
-`repository/hibernate/entity/HibernateAppUserEntity.java`,
-`repository/hibernate/entity/HibernateAuthSessionEntity.java`.
+`src/main/java/com/office/supplies/web/auth/AuthController.java`, `src/main/java/com/office/supplies/web/auth/AuthService.java`,
+`src/main/java/com/office/supplies/web/auth/AuthAccountRepository.java`,
+`src/main/java/com/office/supplies/repository/hibernate/entity/HibernateAppUserEntity.java`,
+`src/main/java/com/office/supplies/repository/hibernate/entity/HibernateAuthSessionEntity.java`.
 
 **`AuditTrailFilter.java`** стоит после JWT-фильтра. Для успешных
 (`status < 400`) изменяющих запросов `POST/PUT/PATCH/DELETE` к `/api/**` он
