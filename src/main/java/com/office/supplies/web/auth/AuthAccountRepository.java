@@ -196,7 +196,7 @@ public class AuthAccountRepository extends HibernateRepositorySupport {
 
     private static UserAccount toAccount(HibernateAppUserEntity user) {
         return new UserAccount(user.getId(), user.getUsername(), user.getPasswordHash(),
-                user.getRole(), user.isMustChangePassword(), user.getLockedUntil());
+                user.getRole(), user.isMustChangePassword(), user.isEnabled(), user.getLockedUntil());
     }
 
     private static boolean isUniqueViolation(Throwable exception) {

@@ -4,6 +4,8 @@ package com.office.supplies.web.security;
 
 import com.office.supplies.web.auth.AuthProperties;
 import com.office.supplies.web.auth.JwtService;
+import com.office.supplies.web.mobile.AuditService;
+import com.office.supplies.web.mobile.AuditTrailFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,7 +45,8 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
+                                                   AuditService auditService) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -52,11 +55,13 @@ public class SecurityConfiguration {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/", "/index.html", "/favicon.ico", "/static/**").permitAll()
+                        .requestMatchers("/", "/error", "/index.html", "/favicon.ico", "/static/**").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                                 "/actuator/health").permitAll()
-                        .requestMatchers("/api/auth/accounts", "/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/accounts", "/api/admin/**",
+                                "/api/users/**", "/api/audit/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/requests/*/final").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/export/**")
                         .hasAnyRole("EDITOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/employees/**", "/api/requests/**",
@@ -67,7 +72,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService),
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new AuditTrailFilter(auditService),
+                        JwtAuthenticationFilter.class);
         return http.build();
     }
 }

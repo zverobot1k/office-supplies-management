@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.office.supplies.web.mobile.AuditService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,16 +27,22 @@ public class AuthController {
 
     private final AuthService authService;
     private final AuthAccountRepository accounts;
+    private final AuditService auditService;
 
-    public AuthController(AuthService authService, AuthAccountRepository accounts) {
+    public AuthController(AuthService authService, AuthAccountRepository accounts,
+                          AuditService auditService) {
         this.authService = authService;
         this.accounts = accounts;
+        this.auditService = auditService;
     }
 
     @PostMapping("/login")
     @Operation(summary = "Войти", description = "Проверяет логин и пароль и выдаёт access JWT и refresh-токен.")
     public AuthService.TokenPair login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request.username(), request.password());
+        AuthService.TokenPair tokens = authService.login(request.username(), request.password());
+        auditService.record(request.username(), "LOGIN", "USER", null,
+                "Успешный вход (" + (request.clientType() == null ? "API" : request.clientType()) + ")");
+        return tokens;
     }
 
     @PostMapping("/refresh")
@@ -80,10 +87,12 @@ public class AuthController {
 
     @Schema(name = "LoginRequest", description = "Учётные данные пользователя.")
     public record LoginRequest(
-            @Schema(description = "Логин пользователя.", example = "demo-admin")
+            @Schema(description = "Логин пользователя.", example = "admin@example.org")
             @NotBlank @Size(max = 80) String username,
             @Schema(description = "Пароль в открытом виде передаётся только в запросе входа.", example = "Str0ng-Passphrase!")
-            @NotBlank @Size(max = 72) String password) {
+            @NotBlank @Size(max = 72) String password,
+            @Schema(description = "Тип клиента: NATIVE для мобильного приложения.", example = "NATIVE")
+            @Size(max = 20) String clientType) {
     }
 
     @Schema(name = "RefreshRequest", description = "Refresh-токен текущей сессии.")
@@ -111,9 +120,11 @@ public class AuthController {
     }
 
     @Schema(name = "UserResponse", description = "Публичные данные текущей учётной записи.")
-    public record UserResponse(long id, String username, AccountRole role, boolean mustChangePassword) {
+    public record UserResponse(long id, String username, AccountRole role, boolean enabled,
+                               boolean mustChangePassword) {
         private static UserResponse from(UserAccount user) {
-            return new UserResponse(user.id(), user.username(), user.role(), user.mustChangePassword());
+            return new UserResponse(user.id(), user.username(), user.role(), user.enabled(),
+                    user.mustChangePassword());
         }
     }
 }

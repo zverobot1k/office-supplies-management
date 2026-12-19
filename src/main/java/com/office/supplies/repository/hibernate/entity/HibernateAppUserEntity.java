@@ -35,6 +35,9 @@ public class HibernateAppUserEntity {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
 
+    @Column(nullable = false)
+    private boolean enabled;
+
     @Column(name = "failed_login_count", nullable = false)
     private int failedLoginCount;
 
@@ -52,6 +55,7 @@ public class HibernateAppUserEntity {
         this.passwordHash = passwordHash;
         this.role = role;
         this.mustChangePassword = true;
+        this.enabled = true;
     }
 
     public long getId() {
@@ -72,6 +76,26 @@ public class HibernateAppUserEntity {
 
     public boolean isMustChangePassword() {
         return mustChangePassword;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setRole(AccountRole role) {
+        this.role = role;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public Instant getLockedUntil() {

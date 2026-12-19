@@ -44,7 +44,7 @@ public class AuthService {
 
     public TokenPair login(String username, String password) {
         UserAccount user = accounts.findByUsername(username.trim()).orElse(null);
-        if (user == null) {
+        if (user == null || !user.enabled()) {
             throw new AuthFailureException();
         }
         Instant now = clock.instant();

@@ -1,4 +1,4 @@
-# Office Supplies Management — КР №1 + КР №2 + КР №3
+# Office Supplies Management — КР №1 + КР №2 + КР №3 + КР №4
 
 Система управления заявками на офисные материалы: PostgreSQL, JDBC, JavaFX,
 консоль и **Spring Boot REST API**. Все интерфейсы работают поверх одного
@@ -13,12 +13,18 @@
 - **КР №3** — Spring Boot REST API: DI-контейнер, Java-конфигурация, типизированные
   свойства, Bean Validation, единая обработка ошибок RFC 7807, OpenAPI/Swagger UI,
   Actuator и интеграционные тесты на Testcontainers.
+- **КР №4** — расширение REST API для мобильного клиента (серверная пагинация, фильтры,
+  архив/восстановление/окончательное удаление, теги, заметки, массовые операции,
+  CSV-импорт/экспорт, расширенная аналитика, администрирование пользователей и аудит)
+  и нативный **Android-клиент** на Java в каталоге `android-client/`.
 
 ## Содержание
 
 - [Возможности](#возможности)
 - [Интерфейс JavaFX](#интерфейс-javafx)
 - [REST API (КР №3)](#rest-api-кр-3)
+- [Мобильный backend и Android-клиент (КР №4)](#мобильный-backend-и-android-клиент-кр-4)
+- [Сборка и запуск Android-приложения в Android Studio](#сборка-и-запуск-android-приложения-в-android-studio)
 - [Подробный гайд REST/Spring/Hibernate](docs/REST-SPRING-HIBERNATE-DEFENSE.md)
 - [Технологии](#технологии)
 - [Быстрый старт](#быстрый-старт)
@@ -289,6 +295,411 @@ curl -OJ 'http://localhost:8080/api/export/requests.xlsx?status=NEW'
 }
 ```
 
+
+## Мобильный backend и Android-клиент (КР №4)
+
+### Что добавлено на backend
+
+Расширения собраны в отдельном пакете
+`src/main/java/com/office/supplies/web/mobile/` и не меняют существующие
+контракты КР №1–КР №3. Схема БД дополнена идемпотентными изменениями в
+`src/main/resources/db/schema.sql`:
+
+- `supply_requests.archived` — логический архив заявок;
+- `app_users.enabled` — включение/отключение учётных записей;
+- `request_tags` — теги заявок (уникальность без учёта регистра);
+- `request_notes` — заметки с автором, временем и закреплением;
+- `audit_events` — журнал действий пользователей.
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `GET` | `/api/requests/page` | Серверная пагинация заявок: `query`, `status`, `employeeId`, `dateFrom`, `dateTo`, `minTotal`, `maxTotal`, `archived`, `tag`, `sortBy`, `direction`, `page`, `size` |
+| `GET` | `/api/requests/{id}/full` | Карточка заявки: поля, позиции, архивный признак, теги, число заметок |
+| `POST` | `/api/requests/{id}/archive` | Архивировать заявку |
+| `POST` | `/api/requests/{id}/restore` | Восстановить заявку из архива |
+| `DELETE` | `/api/requests/{id}/final` | Окончательно удалить архивную заявку (только `ADMIN`) |
+| `GET/POST/DELETE` | `/api/requests/{id}/tags` | Получить/добавить (`{"tag":"..."}`)/удалить (`?tag=...`) тег |
+| `GET/POST/PUT/DELETE` | `/api/requests/{id}/notes` | Список (закреплённые первыми), создание, изменение и удаление заметок |
+| `POST` | `/api/requests/bulk/archive`, `/bulk/restore` | Массовый архив/восстановление |
+| `PATCH` | `/api/requests/bulk/status` | Массовая смена статуса |
+| `POST` | `/api/requests/bulk/tags/add`, `/bulk/tags/remove` | Массовое добавление/удаление тега |
+| `GET` | `/api/requests/export.csv` | Экспорт выборки в CSV (поддерживает фильтры списка) |
+| `POST` | `/api/requests/import/validate` | Проверка CSV (multipart, часть `file`, до 5 МБ) |
+| `POST` | `/api/requests/import` | Импорт CSV при отсутствии ошибок |
+| `GET` | `/api/statistics/overview` | Сводка: всего, активные, архивные, с комментарием, сумма, средняя сумма |
+| `GET` | `/api/statistics/total-buckets` | Группировка заявок по диапазонам итоговой суммы |
+| `GET` | `/api/users` | Список пользователей (только `ADMIN`) |
+| `PUT` | `/api/users/{id}` | Смена роли и/или признака `enabled` |
+| `PATCH` | `/api/users/{id}/enabled` | Включить/отключить пользователя |
+| `POST` | `/api/users/{id}/reset-password` | Сгенерировать временный пароль и завершить сессии |
+| `GET` | `/api/audit` | Журнал аудита: поиск `query`, фильтр `action`, пагинация |
+
+Массовые операции возвращают `{ "success": N, "failed": M, "errors": [{"id":..., "message":...}] }`.
+CSV-валидация возвращает `totalRows`, `validRows`, `invalidRows`, `errors`, `preview`.
+Аудит пишется фильтром `AuditTrailFilter` для изменяющих запросов и явно для входа/смены
+пароля; токены и пароли в журнал не попадают. Роль `VIEWER` имеет доступ только к
+чтению, `EDITOR` — к заявкам/позициям/справочнику сотрудников и CSV, `ADMIN` — ко всем
+разделам, включая пользователей, аудит и окончательное удаление.
+
+### Android-клиент
+
+Проект находится в `android-client/` и собирается как отдельное Android-приложение:
+
+- **Язык и SDK**: Java, `sourceCompatibility`/`targetCompatibility` 17, `minSdk 26`,
+  `targetSdk 35`, `compileSdk 37` (с `compileSdkMinor 0`), Android Gradle Plugin 8.13.2,
+  Gradle Wrapper 8.13.
+- **Зависимости**: AppCompat 1.7.0, Activity 1.10.1, RecyclerView 1.4.0,
+  SwipeRefreshLayout 1.1.0, Material 1.12.0, Retrofit 2.11.0, Gson Converter 2.11.0,
+  OkHttp 4.12.0, Gson 2.11.0, JUnit 4.13.2.
+- **Сеть**: Retrofit-интерфейс `OfficeSuppliesApi`, Gson, OkHttp. `AuthInterceptor`
+  добавляет `Authorization: Bearer` и `X-Correlation-Id`; `TokenAuthenticator`
+  при `401` однократно обновляет пару токенов (single-flight) и повторяет запрос.
+  Все сетевые вызовы вынесены с главного потока через `ApiRunner`.
+- **Безопасность**: access JWT хранится только в памяти; refresh-токен шифруется
+  AES/GCM с ключом в Android Keystore и сохраняется в `SharedPreferences` в виде IV
+  и шифротекста. Логи чувствительных данных не пишутся. Для release используется
+  HTTPS (`https://office-supplies-api.example.org/api/`), открытый HTTP разрешён
+  только для `10.0.2.2`, `127.0.0.1` и `localhost` в debug-среде.
+- **Экраны**: вход с молчаливым обновлением сессии при старте; принудительная и
+  добровольная смена пароля; главное меню с ролевым скрытием разделов; аналитика;
+  список заявок (поиск, умный фильтр, серверная пагинация, SwipeRefresh,
+  множественный выбор, массовые операции, CSV-импорт/экспорт через системные
+  файловые диалоги); карточка заявки (все поля, теги, позиции, архив/восстановление,
+  окончательное удаление для `ADMIN`, заметки с закреплением); форма создания и
+  редактирования заявки с клиентской валидацией и передачей `version`; справочник
+  сотрудников и форма администратора; управление пользователями и журнал аудита.
+
+### Демо-доступ
+
+Для локального запуска backend с демонстрационным администратором в `.env`
+(файл исключён из Git) задаются:
+
+```properties
+JWT_SECRET=<Base64-ключ минимум 32 байта>
+BOOTSTRAP_ADMIN_USERNAME=admin@example.org
+BOOTSTRAP_ADMIN_PASSWORD=Adm1!750DF9E52689A0B47E4DE85BC5C8AAC0
+```
+
+Первый вход выполняется с временным паролем, после чего приложение и backend требуют
+обязательную смену пароля. Для чистой демо-базы:
+
+```bash
+docker compose down -v
+docker compose up -d postgres
+set -a; source .env; set +a
+java -jar target/office-supplies-management.jar --web
+```
+
+Локальный адрес API для эмулятора Android: `http://10.0.2.2:8080/api/`.
+Для физического устройства с USB-отладкой пробросьте порт и используйте
+`http://127.0.0.1:8080/api/`:
+
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
+В `android-client/app/build.gradle` адрес задаётся полем `API_BASE_URL` в `buildTypes`:
+для `debug` уже прописан `http://10.0.2.2:8080/api/`, для `release` — HTTPS-адрес
+`https://office-supplies-api.example.org/api/`. Перед сборкой release замените его на
+реальный HTTPS-адрес вашего backend.
+
+## Сборка и запуск Android-приложения в Android Studio
+
+Полная пошаговая инструкция: от подготовки backend и SDK до запуска приложения на
+эмуляторе/устройстве, сборки APK и release-версии. Gradle из терминала запускать не
+обязательно — всё делается средствами Android Studio.
+
+### 1. Что понадобится
+
+- **Android Studio** актуальной стабильной версии (с встроенным JDK 21 / JBR).
+- **Android SDK Platform 37 (API 37)** — требование `compileSdk 37` / `compileSdkMinor 0`.
+- **Android SDK Build-Tools**, **Android SDK Platform-Tools**, **Android Emulator**
+  (если запуск на эмуляторе).
+- **JDK 17+** — можно использовать встроенный в Android Studio JDK.
+- **JDK 21 + Maven 3.9+** и **Docker с Compose** — только для сборки и запуска
+  backend на компьютере.
+- Запущенный backend на порту `8080` (для debug-сборки).
+
+### 2. Подготовьте и запустите backend
+
+Все команды выполняются из корня репозитория `office-supplies-management`
+(не из `android-client`). Backend должен быть доступен на `http://localhost:8080`.
+
+Если JAR ещё не собран:
+
+```bash
+# JDK 21 (пример для macOS с Homebrew; на Windows/Linux укажите свой путь к JDK 21)
+export JAVA_HOME="$(brew --prefix openjdk@21)"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+# Локальная конфигурация БД (файл config.properties исключён из Git)
+cp config.properties.example config.properties
+
+# Сборка JAR (тесты при этом не запускаются)
+mvn -q -DskipTests package
+```
+
+Задайте параметры аутентификации. Файл `.env` уже может существовать локально; если
+его нет — создайте его в корне проекта:
+
+```properties
+JWT_SECRET=<Base64-ключ минимум 32 байта; например: openssl rand -base64 32>
+BOOTSTRAP_ADMIN_USERNAME=admin@example.org
+BOOTSTRAP_ADMIN_PASSWORD=Adm1!750DF9E52689A0B47E4DE85BC5C8AAC0
+```
+
+Запустите PostgreSQL и заполните демо-данные (если база пустая):
+
+```bash
+# Поднять только PostgreSQL из compose.yaml (порт 5433)
+docker compose up -d postgres
+
+# Загрузить переменные окружения из .env в текущую оболочку
+set -a
+source .env
+set +a
+
+# Первичное заполнение демо-данными (11 сотрудников, 14 заявок, 38 позиций)
+java -jar target/office-supplies-management.jar --seed
+```
+
+Запустите REST API (оставьте это окно терминала открытым):
+
+```bash
+java -jar target/office-supplies-management.jar --web
+```
+
+Проверьте, что API отвечает:
+
+```bash
+curl http://localhost:8080/actuator/health
+# Ожидается: {"status":"UP"}
+```
+
+> Альтернатива: `docker compose up -d` поднимает и PostgreSQL, и API в контейнере
+> (порт `8080`). Для этого в окружении должен быть задан `JWT_SECRET`, а образ API
+> должен быть собран. Локальный запуск через `java -jar ... --web` удобнее для отладки.
+>
+> Если база ранее уже использовалась и пароль администратора неизменен/неизвестен,
+> пересоздайте демо-базу: `docker compose down -v && docker compose up -d postgres`,
+> затем снова выполните `--seed` и `--web` с загруженным `.env`.
+
+### 3. Установите Android SDK
+
+1. Запустите **Android Studio**.
+2. Откройте **Tools → SDK Manager** (или **Settings/Preferences → Languages & Frameworks
+   → Android SDK**).
+3. Вкладка **SDK Platforms**:
+   - установите **Android SDK Platform 37** (API Level 37);
+   - примечание: проект использует `compileSdk 37` и `compileSdkMinor 0`
+     (платформа `android-37.0`). Если Android Studio не показывает API 37 —
+     обновите Android Studio до актуальной стабильной версии.
+4. Вкладка **SDK Tools**:
+   - **Android SDK Build-Tools**;
+   - **Android SDK Platform-Tools** (включает `adb`);
+   - **Android SDK Command-line Tools (latest)**;
+   - **Android Emulator** и **Android SDK Platform-Tools** для запуска на эмуляторе;
+   - примите лицензии, нажмите **Apply / OK**.
+5. Запомните путь **Android SDK Location** вверху окна настроек:
+   - macOS: обычно `~/Library/Android/sdk`;
+   - Windows: обычно `%LOCALAPPDATA%\Android\Sdk`;
+   - Linux: обычно `~/Android/Sdk`.
+
+### 4. Настройте JDK для Gradle
+
+1. Откройте **Settings/Preferences → Build, Execution, Deployment → Build Tools → Gradle**.
+2. В поле **Gradle JDK** выберите **Embedded JDK (jbr-21)** (или установленный JDK 17+).
+3. Нажмите **Apply / OK**.
+4. Глобально устанавливать Gradle не нужно: проект использует **Gradle Wrapper 8.13**
+   (`android-client/gradle/wrapper/gradle-wrapper.properties`), Android Studio сама
+   скачает нужный дистрибутив.
+
+### 5. Откройте проект `android-client`
+
+1. В Android Studio выберите **File → Open…**.
+2. Укажите каталог:
+
+   ```text
+   office-supplies-management/android-client
+   ```
+
+   Важно: открывать нужно именно папку `android-client` (в ней лежат `settings.gradle`,
+   `build.gradle`, `gradlew`), а **не** корень репозитория `office-supplies-management`.
+3. Нажмите **OK**. Если Android Studio спросит про доверие к проекту (Trust Project),
+   подтвердите.
+4. Дождитесь окончания **Gradle Sync** (прогресс и сообщения видны внизу окна).
+   При первом запуске Gradle скачает зависимости (AppCompat, Material, Retrofit,
+   OkHttp, Gson и т.д.) — нужен доступ в интернет.
+5. Если Android Studio попросит указать **Android SDK Location**, укажите путь из шага 3
+   (можно также прописать его в `android-client/local.properties` строкой
+   `sdk.dir=/путь/к/Android/sdk`, но обычно файл создаётся автоматически).
+
+Если Sync не запустился автоматически: **File → Sync Project with Gradle Files**.
+Успешный Sync означает, что проект готов к запуску.
+
+### 6. Подготовьте устройство для запуска
+
+#### Вариант A. Эмулятор Android (рекомендуется для демонстрации)
+
+1. Откройте **Tools → Device Manager**.
+2. Нажмите **Create Device** (или **+**).
+3. Выберите телефон (например, **Pixel 7**), нажмите **Next**.
+4. На вкладке выбора системного образа выберите образ с **API 35** (подойдёт любой
+   API от 26 до 35; при необходимости скачайте образ по ссылке Download) и нажмите
+   **Next → Finish**.
+5. Запустите созданный эмулятор кнопкой **▶** в Device Manager. Дождитесь загрузки
+   Android.
+6. В эмуляторе адрес компьютера доступен как `10.0.2.2`. В debug-сборке уже прописан
+   адрес `http://10.0.2.2:8080/api/`, поэтому дополнительные настройки не нужны —
+   главное, чтобы backend работал на `localhost:8080`.
+
+#### Вариант B. Физическое Android-устройство
+
+1. На устройстве включите **Настройки → О телефоне → Номер сборки** (7 нажатий),
+   затем **Настройки → Система → Для разработчиков → Отладка по USB**.
+2. Подключите устройство кабелем к компьютеру и подтвердите запрос «Разрешить отладку
+   по USB» на экране устройства.
+3. Проверьте, что устройство видно (из папки `platform-tools`; в Android Studio можно
+   открыть встроенный терминал **View → Tool Windows → Terminal**):
+
+   ```bash
+   adb devices
+   # В списке должно быть ваше устройство со статусом device
+   ```
+
+4. Пробросьте порт backend на устройство:
+
+   ```bash
+   adb reverse tcp:8080 tcp:8080
+   ```
+
+   Команду нужно повторять после переподключения кабеля/перезагрузки устройства.
+
+5. Откройте `android-client/app/build.gradle` и в блоке `buildTypes → debug`
+   замените `API_BASE_URL`:
+
+   ```groovy
+   debug {
+       buildConfigField "String", "API_BASE_URL", "\"http://127.0.0.1:8080/api/\""
+   }
+   ```
+
+   Для эмулятора оставьте `http://10.0.2.2:8080/api/`. После изменения файла нажмите
+   **Sync Now** в появившейся плашке (или **File → Sync Project with Gradle Files**).
+
+### 7. Запустите приложение из Android Studio
+
+1. В верхней панели инструментов выберите конфигурацию запуска **app**.
+2. В выпадающем списке устройств выберите запущенный эмулятор или подключённое
+   физическое устройство.
+3. Нажмите зелёную кнопку **Run ▶** (или **Shift+F10**).
+4. Android Studio соберёт debug-приложение, установит его на устройство и откроет
+   экран входа. Ход сборки отображается в окне **Build** внизу.
+5. При первом запуске на физическом устройстве может потребоваться подтвердить
+   установку приложения из неизвестного источника.
+
+Проверка установки/перезапуска:
+
+- **Run → Apply Changes** — быстро применить изменения к запущенному приложению;
+- **Run → Stop** — остановить приложение;
+- **Run → Debug** — запустить с отладчиком.
+
+### 8. Войдите в приложение
+
+После запуска откроется экран входа:
+
+1. Логин: `admin@example.org`.
+2. Временный пароль: `Adm1!750DF9E52689A0B47E4DE85BC5C8AAC0`
+   (если вы использовали `.env` из шага 2 и чистую БД).
+3. Нажмите **Войти**. Backend выдаст access JWT и refresh token; access хранится только
+   в памяти, refresh — в зашифрованном виде через Android Keystore.
+4. Так как пароль временный, приложение откроет экран **обязательной смены пароля**.
+   Введите временный пароль, новый пароль (не короче 12 символов, строчная и прописная
+   буквы, цифра и спецсимвол) и повтор. После смены backend отзовёт все сессии, и
+   приложение попросит войти заново — теперь с новым паролем.
+5. После входа откроется главное меню. Доступные разделы зависят от роли:
+   `ADMIN` видит аналитику, заявки, сотрудников, а также «Пользователи» и «Аудит»;
+   `EDITOR` — аналитику, заявки и сотрудников без администрирования;
+   `VIEWER` — только чтение.
+
+Если при входе ошибка «Неверный логин или пароль» после того, как пароль уже менялся,
+используйте новый пароль. Чтобы вернуть исходный временный пароль из `.env`, снесите
+демо-базу (`docker compose down -v`), поднимите `postgres` заново и перезапустите
+backend с загруженным `.env` (шаг 2).
+
+### 9. Соберите APK в Android Studio
+
+1. Убедитесь, что **Gradle Sync** завершён без ошибок.
+2. В меню выберите **Build → Build App Bundle(s) / APK(s) → Build APK(s)**
+   (в некоторых версиях: **Build → Build Bundle(s) / APK(s) → Build APK(s)**).
+3. Дождитесь окончания сборки; внизу появится уведомление **APK(s) generated
+   successfully** со ссылкой **locate**.
+4. Готовый debug-APK находится по пути:
+
+   ```text
+   android-client/app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+При необходимости установить APK на подключённое устройство вручную:
+
+```bash
+adb install -r android-client/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Другие полезные команды меню:
+
+- **Build → Make Project** (Ctrl/Cmd+F9) — только компиляция;
+- **Build → Clean Project** — очистка;
+- **Build → Rebuild Project** — полная пересборка.
+
+### 10. Запустите unit-тесты Android из Android Studio
+
+1. В левом дереве проекта (**Project → Android**) откройте
+   `app/src/test/java/com/office/supplies/android/ValidationUtilsTest.java`.
+2. Нажмите зелёную стрелку **▶** рядом с объявлением класса или метода теста и
+   выберите **Run 'ValidationUtilsTest'**.
+3. Результат отобразится в панели **Run → Test** (должно быть 4 успешных теста,
+   0 ошибок).
+
+Альтернативно в панели **Gradle** (справа): `android-client → app → Tasks →
+verification → testDebugUnitTest`.
+
+### 11. Release-сборка
+
+1. В `android-client/app/build.gradle` в блоке `buildTypes → release` замените
+   `API_BASE_URL` на реальный HTTPS-адрес вашего backend, например:
+
+   ```groovy
+   release {
+       buildConfigField "String", "API_BASE_URL", "\"https://api.example.org/api/\""
+   }
+   ```
+
+   Открытый HTTP в release запрещён (`network_security_config.xml` разрешает cleartext
+   только для `10.0.2.2`, `127.0.0.1`, `localhost` в debug-целях).
+2. Выполните **File → Sync Project with Gradle Files**.
+3. Выберите **Build → Generate Signed App Bundle / APK… → APK → Next**.
+4. Укажите или создайте keystore (**Create new…**), укажите **release** и нажмите
+   **Create / Finish**.
+5. Готовый подписанный APK появится в
+   `android-client/app/build/outputs/apk/release/`. Keystore и пароли не добавляйте
+   в Git (они уже исключены в `android-client/.gitignore`).
+
+### 12. Частые проблемы и решения
+
+| Проблема | Причина и решение |
+|---|---|
+| `SDK location not found` / не найден Android SDK | В **Settings → Languages & Frameworks → Android SDK** укажите путь к SDK; либо создайте `android-client/local.properties` со строкой `sdk.dir=/путь/к/Android/sdk`. |
+| Sync падает с ошибкой отсутствующего `platforms;android-37` / API 37 | Установите **Android SDK Platform 37 (API 37)** через SDK Manager и обновите Android Studio до актуальной стабильной версии; проверьте `compileSdk 37` и `compileSdkMinor 0` в `app/build.gradle`. |
+| `Unsupported class file major version` / ошибка JDK | **Settings → Build Tools → Gradle → Gradle JDK → Embedded JDK (jbr-21)** (или JDK 17+). |
+| Gradle долго не синхронизируется / не скачивает зависимости | Проверьте доступ в интернет; при необходимости настройте прокси в **Settings → Appearance & Behavior → System Settings → HTTP Proxy** и повторите **File → Sync Project with Gradle Files**. |
+| Приложение пишет «Нет соединения с сервером» на эмуляторе | Backend не запущен или не на порту `8080`. Проверьте `http://localhost:8080/actuator/health` на компьютере. Эмулятор ходит на `http://10.0.2.2:8080/api/`. |
+| На физическом устройстве нет соединения с backend | Выполните `adb reverse tcp:8080 tcp:8080` и пропишите `API_BASE_URL` debug-сборки `http://127.0.0.1:8080/api/`, затем пересоберите/переустановите приложение. |
+| `CLEARTEXT communication to ... not permitted` | Используйте один из разрешённых адресов (`10.0.2.2`, `127.0.0.1`, `localhost`) в debug или HTTPS в release; после правки `API_BASE_URL` сделайте Sync и Run. |
+| `401`/`403` после входа | Temporary-пароль требует смены — завершите смену пароля; если база уже с другим паролем администратора, пересоздайте демо-БД (`docker compose down -v && docker compose up -d postgres`) и перезапустите backend из шага 2. |
+| Устройство не отображается в списке запуска | Включите отладку по USB, подтвердите RSA-ключ на устройстве, проверьте `adb devices`; при необходимости переподключите кабель и выполните `adb kill-server && adb start-server`. |
+| `Build APK(s)` недоступен или кнопка Run неактивна | Дождитесь окончания Gradle Sync; проверьте, что открыт именно каталог `android-client` и выбран модуль **app**. |
+
 ## Технологии
 
 | Технология | Версия / назначение |
@@ -307,10 +718,12 @@ curl -OJ 'http://localhost:8080/api/export/requests.xlsx?status=NEW'
 | Mockito / AssertJ | 5.24.0 / 3.27.7 |
 | Testcontainers | 1.21.4, интеграционные тесты PostgreSQL |
 | Docker / Compose | локальная БД |
+| Android SDK / AGP / Gradle | compileSdk 37, targetSdk 35, minSdk 26; AGP 8.13.2, Gradle 8.13 |
+| Android UI / сеть | AppCompat 1.7.0, Material 1.12.0, RecyclerView 1.4.0, SwipeRefreshLayout 1.1.0; Retrofit 2.11.0, OkHttp 4.12.0, Gson 2.11.0 |
 
 ## Быстрый старт
 
-Требования: JDK 21, Maven 3.9+, Docker с Compose.
+Требования: JDK 21, Maven 3.9+, Docker с Compose. Для Android-клиента — Android Studio, JDK 17+ (подойдёт встроенный JDK Android Studio) и Android SDK Platform 37; подробности в разделе «Сборка и запуск Android-приложения в Android Studio».
 
 ```bash
 # 1. Локальная конфигурация (файл исключён из Git)
@@ -595,6 +1008,14 @@ PostgreSQL
 
 ```text
 .
+├── android-client/                  # КР №4: Android-приложение (Java)
+│   ├── app/src/main/java/com/office/supplies/android/
+│   │   ├── model/                   # DTO JSON
+│   │   ├── net/                     # Retrofit, OkHttp, interceptors, authenticator
+│   │   ├── security/                # SessionManager, AES/GCM token storage
+│   │   ├── ui/                      # Activity-экраны и adapters/
+│   │   └── util/                    # валидация и форматирование
+│   └── app/src/main/res/            # layout, menu, values, network_security_config
 ├── compose.yaml
 ├── config.properties.example
 ├── pom.xml
@@ -625,7 +1046,8 @@ PostgreSQL
 │       ├── db/                      # DataSourceConnectionProvider
 │       ├── dto/                     # входные и выходные DTO
 │       ├── error/                   # GlobalExceptionHandler
-│       └── mapper/                  # ApiMapper: домен ↔ DTO
+│       ├── mapper/                  # ApiMapper: домен ↔ DTO
+│       └── mobile/                  # КР №4: пагинация, архив, теги, заметки, CSV, аудит, пользователи
 ├── src/main/resources/
 │   ├── application.properties       # конфигурация Spring Boot
 │   ├── logback.xml                  # логирование JavaFX и консоли
@@ -738,6 +1160,13 @@ mvn clean verify
   (`@Testcontainers(disabledWithoutDocker = true)`), модульные тесты выполняются всегда.
 - Spring Boot-тесты используют `@DynamicPropertySource` для подстановки параметров
   контейнера и `MockMvc` для проверки HTTP без запуска реального сервера.
+- Android-ядро проверяется JUnit 4-тестами в `android-client/app/src/test/`
+  (`ValidationUtilsTest`: политика паролей, теги, деньги, статусы и форматирование).
+- Мобильные endpoints вручную проверены smoke-сценарием на PostgreSQL: вход с
+  `clientType: NATIVE`, обязательная смена пароля, refresh-ротация и отзыв,
+  пагинация/фильтры, архив/восстановление/окончательное удаление, теги, заметки,
+  массовые операции, CSV-валидация/импорт/экспорт, аналитика, пользователи и аудит,
+  а также ограничения ролей `VIEWER`/`ADMIN`.
 
 Сборка исполняемого JAR:
 
@@ -782,9 +1211,11 @@ mvn clean package
   для чистого запуска используйте `mvn javafx:run`.
 - Endpoint `POST /api/admin/seed` доступен только роли `ADMIN`; для production
   следует отключить его профилем или удалить.
-- Нет пагинации — списки возвращаются целиком с фильтрацией; для больших объёмов
-  потребуется `limit/offset` или keyset-пагинация.
-- Нет заметок, аудита, архивирования и массовых операций.
+- Классические endpoints КР №3 (`/api/requests`, `/api/employees`) по-прежнему
+  возвращают списки целиком; для мобильного клиента добавлены пагинированный
+  `/api/requests/page` и расширенная карточка `/full`. Аудит, теги, заметки,
+  архивирование, массовые операции и CSV-импорт/экспорт доступны через мобильные
+  endpoints и Android-приложение.
 - Сотрудника заявки нельзя заменить после создания; можно изменить дату, комментарий и
   позиции только в статусе «Новая».
 - Статистика включает все статусы; для выборки по статусу используйте фильтр заявок.

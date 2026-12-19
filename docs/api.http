@@ -225,3 +225,189 @@ DELETE {{base}}/api/employees/1
 
 ### Пример отсутствующего объекта (404)
 GET {{base}}/api/requests/999999
+
+# ============================================================================
+# КР №4: мобильные endpoints (те же заголовки Authorization: Bearer)
+# ============================================================================
+
+### Логин мобильного клиента (clientType: NATIVE)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin@example.org",
+  "password": "Adm1!750DF9E52689A0B47E4DE85BC5C8AAC0",
+  "clientType": "NATIVE"
+}
+
+### Серверная пагинация заявок с поиском, фильтрами и тегами
+GET {{base}}/api/requests/page?query=бумага&status=NEW&archived=false&tag=срочно&minTotal=100&maxTotal=50000&sortBy=DATE&direction=DESC&page=0&size=20
+Authorization: Bearer paste-access-token
+
+### Карточка заявки с позициями, тегами и числом заметок
+GET {{base}}/api/requests/1/full
+Authorization: Bearer paste-access-token
+
+### Архив / восстановление / окончательное удаление (ADMIN, только из архива)
+POST {{base}}/api/requests/1/archive
+Authorization: Bearer paste-access-token
+
+POST {{base}}/api/requests/1/restore
+Authorization: Bearer paste-access-token
+
+DELETE {{base}}/api/requests/1/final
+Authorization: Bearer paste-access-token
+
+### Теги заявки
+GET {{base}}/api/requests/1/tags
+Authorization: Bearer paste-access-token
+
+POST {{base}}/api/requests/1/tags
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "tag": "срочно"
+}
+
+DELETE {{base}}/api/requests/1/tags?tag=срочно
+Authorization: Bearer paste-access-token
+
+### Заметки к заявке (закреплённые выводятся первыми)
+GET {{base}}/api/requests/1/notes
+Authorization: Bearer paste-access-token
+
+POST {{base}}/api/requests/1/notes
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "body": "Согласовать до конца недели",
+  "pinned": true
+}
+
+PUT {{base}}/api/requests/1/notes/1
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "body": "Обновлённый текст заметки",
+  "pinned": false
+}
+
+DELETE {{base}}/api/requests/1/notes/1
+Authorization: Bearer paste-access-token
+
+### Массовые операции
+POST {{base}}/api/requests/bulk/archive
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "ids": [1, 2, 3]
+}
+
+POST {{base}}/api/requests/bulk/restore
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "ids": [1, 2]
+}
+
+PATCH {{base}}/api/requests/bulk/status
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "ids": [1, 2],
+  "status": "REJECTED"
+}
+
+POST {{base}}/api/requests/bulk/tags/add
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "ids": [1, 2],
+  "tag": "массово"
+}
+
+POST {{base}}/api/requests/bulk/tags/remove
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "ids": [1, 2],
+  "tag": "массово"
+}
+
+### CSV-экспорт выборки
+GET {{base}}/api/requests/export.csv?status=NEW&archived=false
+Authorization: Bearer paste-access-token
+
+### CSV-импорт: проверка и импорт (multipart, поле file)
+POST {{base}}/api/requests/import/validate
+Authorization: Bearer paste-access-token
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="requests.csv"
+Content-Type: text/csv
+
+requestId,requestDate,employeeEmail,comment,status,archived,tags,itemName,itemCategory,itemQuantity,itemUnit,itemUnitPrice
+imp-1,2026-12-19,ivanov@example.org,Импорт,NEW,false,импорт,Бумага А4,Бумага,10,пачка,299.90
+------Boundary--
+
+POST {{base}}/api/requests/import
+Authorization: Bearer paste-access-token
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="requests.csv"
+Content-Type: text/csv
+
+requestId,requestDate,employeeEmail,comment,status,archived,tags,itemName,itemCategory,itemQuantity,itemUnit,itemUnitPrice
+imp-1,2026-12-19,ivanov@example.org,Импорт,NEW,false,импорт,Бумага А4,Бумага,10,пачка,299.90
+------Boundary--
+
+### Расширенная аналитика
+GET {{base}}/api/statistics/overview
+Authorization: Bearer paste-access-token
+
+GET {{base}}/api/statistics/total-buckets
+Authorization: Bearer paste-access-token
+
+GET {{base}}/api/statistics/statuses
+Authorization: Bearer paste-access-token
+
+GET {{base}}/api/statistics/employees?limit=10
+Authorization: Bearer paste-access-token
+
+### Администрирование пользователей (ADMIN)
+GET {{base}}/api/users?query=ivan
+Authorization: Bearer paste-access-token
+
+PUT {{base}}/api/users/2
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "role": "EDITOR",
+  "enabled": true
+}
+
+PATCH {{base}}/api/users/2/enabled
+Authorization: Bearer paste-access-token
+Content-Type: application/json
+
+{
+  "enabled": false
+}
+
+POST {{base}}/api/users/2/reset-password
+Authorization: Bearer paste-access-token
+
+### Журнал аудита (ADMIN): поиск, фильтр по действию, пагинация
+GET {{base}}/api/audit?query=admin&action=LOGIN&page=0&size=20
+Authorization: Bearer paste-access-token

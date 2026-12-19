@@ -86,3 +86,55 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions (expires_at);
+
+-- ---------------------------------------------------------------------------
+-- КР №4: расширения для мобильного клиента.
+-- Скрипт идемпотентен: повторный запуск не удаляет данные.
+-- ---------------------------------------------------------------------------
+
+-- Логическое архивирование заявок (окончательное удаление — только ADMIN).
+ALTER TABLE supply_requests ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE INDEX IF NOT EXISTS idx_supply_requests_archived ON supply_requests (archived);
+
+-- Включение/отключение учётной записи администратором.
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- Теги заявки.
+CREATE TABLE IF NOT EXISTS request_tags (
+    id          BIGSERIAL PRIMARY KEY,
+    request_id  BIGINT NOT NULL REFERENCES supply_requests (id) ON DELETE CASCADE,
+    tag         VARCHAR(50) NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT request_tags_tag_not_blank CHECK (btrim(tag) <> '')
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_request_tags_request_tag
+    ON request_tags (request_id, lower(tag));
+
+-- Заметки/комментарии к заявке с поддержкой закрепления.
+CREATE TABLE IF NOT EXISTS request_notes (
+    id          BIGSERIAL PRIMARY KEY,
+    request_id  BIGINT NOT NULL REFERENCES supply_requests (id) ON DELETE CASCADE,
+    author      VARCHAR(80) NOT NULL,
+    body        VARCHAR(2000) NOT NULL,
+    pinned      BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT request_notes_body_not_blank CHECK (btrim(body) <> '')
+);
+
+CREATE INDEX IF NOT EXISTS idx_request_notes_request ON request_notes (request_id);
+
+-- Журнал аудита действий пользователей.
+CREATE TABLE IF NOT EXISTS audit_events (
+    id           BIGSERIAL PRIMARY KEY,
+    actor        VARCHAR(80) NOT NULL,
+    action       VARCHAR(40) NOT NULL,
+    entity_type  VARCHAR(40) NOT NULL,
+    entity_id    BIGINT,
+    details      VARCHAR(500),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_events_created ON audit_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_events_actor ON audit_events (lower(actor));

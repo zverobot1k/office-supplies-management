@@ -10,5 +10,6 @@ public record UserAccount(
         String passwordHash,
         AccountRole role,
         boolean mustChangePassword,
+        boolean enabled,
         Instant lockedUntil) {
 }
